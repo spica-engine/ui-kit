@@ -116,6 +116,9 @@ yarn start
 | `yarn rollup` | Bundle the distributable library into `build/` (runs `rollup -c`, then strips the `@charset` rule from the extracted CSS). This is what CI runs before publishing. |
 | `yarn test` | Run the CRA/Jest test runner (`react-app-rewired test`). Note: the repository currently contains no test files. |
 | `yarn format` | Format `src/**` with Prettier. |
+| `yarn storybook` | Start Storybook (component docs + playground) on http://localhost:6006. |
+| `yarn build-storybook` | Build the static Storybook into `storybook-static/`. |
+| `yarn test-storybook` | Run every story as a test (render, `play` interactions, axe a11y checks) in headless Chromium via `@storybook/addon-vitest`. Run `npx playwright install chromium` once first. |
 
 ## Project Structure
 

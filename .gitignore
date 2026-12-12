@@ -26,3 +26,8 @@ temp_interactive_push.bat
 .gitignore
 
 .vscode/
+
+# storybook
+/storybook-static
+*storybook.log
+/__screenshots__

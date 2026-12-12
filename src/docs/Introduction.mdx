@@ -1,0 +1,99 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# oziko-ui-kit
+
+A React 19 + TypeScript component library for Spica-based applications, organised with
+atomic design (**Atoms → Molecules → Organisms**). Everything is exported from a single entry
+point, `src/index.export.ts`, and every story in this Storybook is generated from that public API.
+
+## Install
+
+```bash
+yarn add oziko-ui-kit
+# or
+npm install oziko-ui-kit
+```
+
+`react` and `react-dom` `^19.0.0` are peer dependencies and must already be installed.
+
+## Import the CSS
+
+Component styles, design tokens (CSS custom properties) and the DM Sans font face are extracted
+to `dist/index.css`. Import it once, at your app entry, before your own styles:
+
+```tsx
+import "oziko-ui-kit/dist/index.css";
+import { Button, FlexElement } from "oziko-ui-kit";
+
+export function Example() {
+  return (
+    <FlexElement gap={8}>
+      <Button>Save</Button>
+      <Button variant="outlined" color="default">Cancel</Button>
+    </FlexElement>
+  );
+}
+```
+
+## Theming
+
+All components read CSS custom properties (`--color-accent`, `--color-surface`,
+`--color-text-primary`, `--radius-md`, `--spacing-*`, …) defined on `:root` in `src/index.scss`.
+A dark palette is applied through `:root[data-theme="dark"]`.
+
+`createTheme()` resolves a partial theme and writes it to those variables on
+`document.documentElement` (and toggles `data-theme="dark"` when `palette.mode` is `"dark"`):
+
+```tsx
+import { createTheme } from "oziko-ui-kit";
+
+createTheme({
+  palette: { mode: "dark", primary: "#4f6ef7" },
+  fontFamily: "Inter",
+});
+```
+
+Use the **Theme** toolbar button above to switch every story between the light and dark palettes —
+it calls `createTheme({ palette: { mode } })` exactly like the Spica panel does.
+
+Overlays (`Modal`, `Popover`, `Drawer`, `Select`, …) register with a layer manager for
+click-outside handling. It works without setup, but you can scope it with
+`<LayerManagerProvider>`. Toasts require wrapping the app in `<NotificationProvider>` and calling
+`useNotification()`.
+
+## Using this Storybook
+
+- **Docs** pages (autodocs) list every prop in the Controls/ArgTypes table.
+- **Accessibility** panel runs axe on every story. Stories marked with a `KNOWN BUG` comment have
+  `a11y.test: "todo"` — violations are shown but not failing the suite.
+- **Interactions** panel replays the `play` functions (interaction tests).
+
+| Command | What it does |
+| --- | --- |
+| `yarn storybook` | Dev server on http://localhost:6006 |
+| `yarn build-storybook` | Static build into `storybook-static/` |
+| `yarn test-storybook` | Runs every story as a Vitest browser test (render + `play` + axe) in headless Chromium |
+
+## Component index
+
+### Atoms
+
+[Autocomplete](?path=/docs/atoms-autocomplete--docs) · [Backdrop](?path=/docs/atoms-backdrop--docs) · [BaseInput](?path=/docs/atoms-baseinput--docs) · [BucketFieldPopup](?path=/docs/atoms-bucketfieldpopup--docs) · [Button](?path=/docs/atoms-button--docs) · [Chart](?path=/docs/atoms-chart--docs) · [Checkbox](?path=/docs/atoms-checkbox--docs) · [Chip](?path=/docs/atoms-chip--docs) · [CircularProgress](?path=/docs/atoms-circularprogress--docs) · [Color](?path=/docs/atoms-color--docs) · [ColorPicker](?path=/docs/atoms-colorpicker--docs) · [DashboardItem](?path=/docs/atoms-dashboarditem--docs) · [DatePicker](?path=/docs/atoms-datepicker--docs) · [Directory](?path=/docs/atoms-directory--docs) · [Divider](?path=/docs/atoms-divider--docs) · [Drawer](?path=/docs/atoms-drawer--docs) · [DropList](?path=/docs/atoms-droplist--docs) · [FlexElement](?path=/docs/atoms-flexelement--docs) · [FluidContainer](?path=/docs/atoms-fluidcontainer--docs) · [Icon](?path=/docs/atoms-icon--docs) · [Input](?path=/docs/atoms-input--docs) · [InputHeader](?path=/docs/atoms-inputheader--docs) · [InputWithIcon](?path=/docs/atoms-inputwithicon--docs) · [Json](?path=/docs/atoms-json--docs) · [ListItem](?path=/docs/atoms-listitem--docs) · [ListRow](?path=/docs/atoms-listrow--docs) · [Map](?path=/docs/atoms-map--docs) · [Modal](?path=/docs/atoms-modal--docs) · [Popover](?path=/docs/atoms-popover--docs) · [Portal](?path=/docs/atoms-portal--docs) · [RelationInput](?path=/docs/atoms-relationinput--docs) · [SelectOption](?path=/docs/atoms-selectoption--docs) · [Spinner](?path=/docs/atoms-spinner--docs) · [StorageFileCard](?path=/docs/atoms-storagefilecard--docs) · [Switch](?path=/docs/atoms-switch--docs) · [Tab](?path=/docs/atoms-tab--docs) · [Text](?path=/docs/atoms-text--docs) · [Title](?path=/docs/atoms-title--docs)
+
+### Atoms / Inputs / Normal
+
+[ArrayInput](?path=/docs/atoms-inputs-normal-arrayinput--docs) · [BooleanInput](?path=/docs/atoms-inputs-normal-booleaninput--docs) · [ColorInput](?path=/docs/atoms-inputs-normal-colorinput--docs) · [DateInput](?path=/docs/atoms-inputs-normal-dateinput--docs) · [EnumInput](?path=/docs/atoms-inputs-normal-enuminput--docs) · [LocationInput](?path=/docs/atoms-inputs-normal-locationinput--docs) · [MultipleSelectionInput](?path=/docs/atoms-inputs-normal-multipleselectioninput--docs) · [NumberInput](?path=/docs/atoms-inputs-normal-numberinput--docs) · [ObjectInput](?path=/docs/atoms-inputs-normal-objectinput--docs) · [RichTextInput](?path=/docs/atoms-inputs-normal-richtextinput--docs) · [StorageInput](?path=/docs/atoms-inputs-normal-storageinput--docs) · [StringInput](?path=/docs/atoms-inputs-normal-stringinput--docs) · [TextAreaInput](?path=/docs/atoms-inputs-normal-textareainput--docs)
+
+### Atoms / Inputs / Minimized
+
+[ArrayMinimizedInput](?path=/docs/atoms-inputs-minimized-arrayminimizedinput--docs) · [BooleanMinimizedInput](?path=/docs/atoms-inputs-minimized-booleanminimizedinput--docs) · [ColorMinimizedInput](?path=/docs/atoms-inputs-minimized-colorminimizedinput--docs) · [DateMinimizedInput](?path=/docs/atoms-inputs-minimized-dateminimizedinput--docs) · [LocationMinimizedInput](?path=/docs/atoms-inputs-minimized-locationminimizedinput--docs) · [MultipleSelectionMinimizedInput](?path=/docs/atoms-inputs-minimized-multipleselectionminimizedinput--docs) · [NumberMinimizedInput](?path=/docs/atoms-inputs-minimized-numberminimizedinput--docs) · [ObjectMinimizedInput](?path=/docs/atoms-inputs-minimized-objectminimizedinput--docs) · [RichTextMinimizedInput](?path=/docs/atoms-inputs-minimized-richtextminimizedinput--docs) · [StorageMinimizedInput](?path=/docs/atoms-inputs-minimized-storageminimizedinput--docs) · [StringMinimizedInput](?path=/docs/atoms-inputs-minimized-stringminimizedinput--docs) · [TextAreaMinimizedInput](?path=/docs/atoms-inputs-minimized-textareaminimizedinput--docs)
+
+### Molecules
+
+[Accordion](?path=/docs/molecules-accordion--docs) · [ChipInput](?path=/docs/molecules-chipinput--docs) · [NavigatorItem](?path=/docs/molecules-navigatoritem--docs) · [Select](?path=/docs/molecules-select--docs) · [SsoButton](?path=/docs/molecules-ssobutton--docs) · [StorageFilter](?path=/docs/molecules-storagefilter--docs) · [Timeline](?path=/docs/molecules-timeline--docs)
+
+### Organisms
+
+[Dashboard](?path=/docs/organisms-dashboard--docs) · [MenuGroup](?path=/docs/organisms-menugroup--docs) · [NotificationProvider](?path=/docs/organisms-notificationprovider--docs) · [Section](?path=/docs/organisms-section--docs) · [Table](?path=/docs/organisms-table--docs)
