@@ -67,6 +67,9 @@ const STRESS = () => {
 /** Innermost elements whose content spills out of a visible-overflow box. */
 const DETECT = () => {
   const out = [];
+  // Real long-content overflow is tens to hundreds of pixels (the stress text adds a 70-character
+  // word); a few pixels come from font metrics that differ between macOS and the Linux CI runner.
+  const TOLERANCE = 8;
   const skip = "script,style,svg,.sb-wrapper,.sb-errordisplay,.sb-nopreview";
   for (const el of document.body.querySelectorAll("*")) {
     if (el.closest(skip)) continue;
@@ -74,13 +77,13 @@ const DETECT = () => {
     if (cs.display === "none" || cs.visibility === "hidden" || el.clientWidth === 0) continue;
     const dx = el.scrollWidth - el.clientWidth;
     const dy = el.scrollHeight - el.clientHeight;
-    const hx = cs.overflowX === "visible" && dx > 2;
-    const hy = cs.overflowY === "visible" && dy > 2 && cs.height !== "auto" && !["BODY", "HTML"].includes(el.tagName);
+    const hx = cs.overflowX === "visible" && dx > TOLERANCE;
+    const hy = cs.overflowY === "visible" && dy > TOLERANCE && cs.height !== "auto" && !["BODY", "HTML"].includes(el.tagName);
     if (hx || hy) out.push({ node: el, dx: hx ? dx : 0, dy: hy ? dy : 0 });
   }
   const inner = out.filter((o) => !out.some((p) => p !== o && o.node.contains(p.node) && p.dx >= o.dx - 2 && p.dy >= o.dy - 2));
   return {
-    page: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+    page: Math.max(0, document.documentElement.scrollWidth - innerWidth - TOLERANCE),
     items: inner.slice(0, 5).map((o) => ({ el: `${o.node.tagName.toLowerCase()}.${[...o.node.classList].join(".")}`.slice(0, 80), dx: o.dx, dy: o.dy })),
   };
 };
@@ -101,7 +104,7 @@ for (const id of ids) {
   await page.evaluate(STRESS);
   await page.waitForTimeout(300);
   const r = await page.evaluate(DETECT);
-  if (r.page > 2 || r.items.length) offenders[id] = r;
+  if (r.page > 0 || r.items.length) offenders[id] = r;
 }
 await browser.close();
 if (!devUrl) server.close();
