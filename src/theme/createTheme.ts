@@ -5,189 +5,249 @@ import {
   TypeBorderRadius,
   TypeSpacing,
 } from "./types";
-import { defaultPaletes } from "./defaultPalette";
-import { utils } from "utils";
+import { contrastRatio, ensureContrast, hexToRgbTriplet, isHex, mix, normalizeHex } from "./colorMath";
 
-export let customTheme: Partial<TypeTheme> | null = null;
+/**
+ * Theming writes CSS custom properties (the tokens in styles/tokens.css) into one <style>
+ * element with a light block and a dark block, so:
+ *  - switching data-theme="dark" on <html> keeps working after a custom theme is applied;
+ *  - only the values you customise override the defaults;
+ *  - every component (they only read tokens) follows automatically.
+ *
+ * Brand colours are expanded into the shades components use (hover, dark, text-on-surface,
+ * tints, text-on-accent), and text shades are adjusted until they reach WCAG AA (4.5:1).
+ */
 
-const DEFAULT_VALUES = {
-  PALETTE: {
-    PRIMARY: "#1c1c50",
-    BACKGROUND: "#f5f5f5",
-    MENU_BACKGROUND: "#ffffff",
-    ZEBRA: "f6f6f9",
-    SUCCESS: "#21f412",
-    DANGER: "#f41212",
-    SOFT: "#f5f5f5",
-    BORDER: "#d4d0d0",
-    BOX_SHADOW: "#0000000d",
-    FONT_PRIMARY: "#525252",
-    FONT_SECONDARY: "#525252",
-    INPUT_BACKGROUND: "#fafafa",
-    INPUT_PLACEHOLDER: "#9b9b9b",
-    TONAL_OFFSET: 0.2,
-  },
-  BORDER_RADIUS: 5,
-  PADDING: 10,
-  GAP: 10,
-  FONT_SIZE: 16,
-  FONT_FAMILY: "DM Sans",
+export let customTheme: Partial<TypeThemeInput> | null = null;
+
+type TypeMode = "light" | "dark";
+
+export type TypeThemeInput = Partial<TypeTheme> & {
+  /** Light-mode palette overrides (takes precedence over `palette` in light mode). */
+  light?: Partial<TypePalette>;
+  /** Dark-mode palette overrides (takes precedence over `palette` in dark mode). */
+  dark?: Partial<TypePalette>;
 };
 
-const setCSSVariables = (theme: TypeTheme) => {
-  const root = document.documentElement;
+const STYLE_ID = "ui-kit-theme";
 
-  // Toggle dark mode via CSS attribute — drives [data-theme="dark"] rules
-  if (theme.palette.mode === "dark") {
-    root.setAttribute("data-theme", "dark");
-  } else {
-    root.removeAttribute("data-theme");
-  }
+// Default token values (kept in sync with styles/tokens.css) used as contrast references
+// and as the base for scaled spacing / radius / font sizes.
+const SURFACES: Record<TypeMode, { surface: string; bg: string; surface2: string; text: string }> = {
+  light: { surface: "#ffffff", bg: "#f0f0f0", surface2: "#f7f7f7", text: "#111827" },
+  dark: { surface: "#13181f", bg: "#0d1017", surface2: "#191f28", text: "#e4e8f2" },
+};
 
-  // Helper: set a Spica token and its -rgb companion (for rgba() blending)
+const SPACING = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24, 32];
+const RADII: Record<string, number> = { xs: 3, sm: 4, "md-sm": 5, md: 6, lg: 7, xl: 8, "2xl": 10, "3xl": 12 };
+const FONT_SIZES: Record<string, number> = {
+  "2xs": 9, xs: 10, sm: 11, "sm-plus": 11.5, base: 12, "base-plus": 12.5, button: 12, md: 13, lg: 14, xl: 20, "2xl": 22,
+};
+
+const warned = new Set<string>();
+const warn = (message: string) => {
+  if (warned.has(message)) return;
+  warned.add(message);
+  console.warn(`[ui-kit theme] ${message}`);
+};
+
+type Vars = Record<string, string>;
+
+/** Expands one mode's palette overrides into token values. Only customised keys are emitted. */
+const paletteVars = (palette: Partial<TypePalette>, mode: TypeMode): Vars => {
+  const vars: Vars = {};
+  const ref = { ...SURFACES[mode] };
   const set = (token: string, value: string | undefined) => {
     if (!value) return;
-    root.style.setProperty(token, value);
-    if (value.startsWith("#")) {
-      root.style.setProperty(`${token}-rgb`, utils.color.hexToRgb(value));
-    }
+    vars[token] = value;
+    if (isHex(value)) vars[`${token}-rgb`] = hexToRgbTriplet(value);
   };
 
-  // Map palette fields to the Spica CSS token names
-  set("--color-accent",        theme.palette.primary);
-  set("--color-accent-hover",  theme.palette.primaryLight);
-  set("--color-accent-dark",   theme.palette.primaryDark);
-  set("--color-red",           theme.palette.danger);
-  set("--color-red-light",     theme.palette.dangerLight);
-  set("--color-green",         theme.palette.success);
-  set("--color-green-light",   theme.palette.successLight);
-  set("--color-surface-3",     theme.palette.soft);
-  set("--color-bg",            theme.palette.background);
-  set("--color-surface",       theme.palette.menuBackground);
-  set("--color-surface-2",     theme.palette.inputBackground);
-  set("--color-border",        theme.palette.border);
-  set("--color-text-primary",  theme.palette.fontPrimary);
-  set("--color-on-accent",     theme.palette.fontSecondary);
-  set("--color-text-muted",    theme.palette.inputPlaceholder);
-
-  if (theme.fontFamily) {
-    root.style.setProperty("--font-sans", theme.fontFamily);
+  // Surfaces first: they are the contrast references for everything else.
+  if (palette.background && isHex(palette.background)) ref.bg = normalizeHex(palette.background);
+  if (palette.menuBackground && isHex(palette.menuBackground)) ref.surface = normalizeHex(palette.menuBackground);
+  if (palette.inputBackground && isHex(palette.inputBackground)) ref.surface2 = normalizeHex(palette.inputBackground);
+  set("--color-bg", palette.background);
+  set("--color-surface", palette.menuBackground);
+  set("--color-surface-2", palette.inputBackground);
+  set("--color-surface-3", palette.soft);
+  set("--color-border", palette.border);
+  if (palette.border && isHex(palette.border)) {
+    set("--color-border-mid", mix(palette.border, mode === "light" ? "#000000" : "#ffffff", 0.08));
   }
+
+  // Text. Secondary / muted / faint are derived from the primary text colour when it is set.
+  if (palette.fontPrimary && isHex(palette.fontPrimary)) {
+    const text = normalizeHex(palette.fontPrimary);
+    ref.text = text;
+    set("--color-text-primary", text);
+    set("--color-text-secondary", ensureContrast(mix(text, ref.surface, 0.3), [ref.surface, ref.bg]));
+    const muted = ensureContrast(mix(text, ref.surface, 0.42), [ref.surface, ref.bg, ref.surface2]);
+    set("--color-text-muted", muted);
+    set("--color-text-faint", muted);
+  }
+  if (palette.inputPlaceholder && isHex(palette.inputPlaceholder)) {
+    const placeholder = normalizeHex(palette.inputPlaceholder);
+    if (contrastRatio(placeholder, ref.surface2) < 4.5) {
+      warn(`inputPlaceholder ${placeholder} has ${contrastRatio(placeholder, ref.surface2).toFixed(2)}:1 on the input background; adjusted to reach 4.5:1.`);
+    }
+    set("--color-text-muted", ensureContrast(placeholder, [ref.surface, ref.bg, ref.surface2]));
+  }
+
+  // Accent (brand) colour and its shades.
+  if (palette.primary && isHex(palette.primary)) {
+    const accent = normalizeHex(palette.primary);
+    const toward = mode === "light" ? "#000000" : "#ffffff";
+    set("--color-accent", accent);
+    set("--color-accent-hover", palette.primaryLight ?? mix(accent, toward, mode === "light" ? 0.12 : 0.15));
+    set("--color-accent-dark", palette.primaryDark ?? mix(accent, mode === "light" ? "#000000" : "#000000", 0.2));
+    // Accent used as text (links, active tabs, focused labels) must read on the surfaces.
+    set("--color-accent-text", ensureContrast(accent, [ref.surface, ref.bg]));
+    // Text drawn on accent fills (primary buttons, selected chips).
+    const onWhite = contrastRatio("#ffffff", accent);
+    const onDark = contrastRatio("#111827", accent);
+    if (palette.fontSecondary && isHex(palette.fontSecondary)) {
+      set("--color-on-accent", palette.fontSecondary);
+      if (contrastRatio(palette.fontSecondary, accent) < 4.5) {
+        warn(`fontSecondary ${palette.fontSecondary} on primary ${accent} is ${contrastRatio(palette.fontSecondary, accent).toFixed(2)}:1 (needs 4.5:1).`);
+      }
+    } else {
+      set("--color-on-accent", onWhite >= onDark ? "#ffffff" : "#111827");
+    }
+    if (Math.max(onWhite, onDark) < 4.5) {
+      warn(`primary ${accent} reaches at most ${Math.max(onWhite, onDark).toFixed(2)}:1 with white or dark text; button labels will be hard to read.`);
+    }
+  }
+
+  // Danger / success: a text shade (readable on surfaces) and a fill shade (white text on it).
+  const status = (input: string | undefined, text: string, solid: string, solidHover: string) => {
+    if (!input || !isHex(input)) return;
+    const base = normalizeHex(input);
+    set(text, ensureContrast(base, [ref.surface, ref.bg]));
+    const fill = ensureContrast(base, ["#ffffff"]);
+    set(solid, fill);
+    set(solidHover, mix(fill, "#000000", 0.12));
+  };
+  status(palette.danger, "--color-red", "--color-red-solid", "--color-red-solid-hover");
+  status(palette.success, "--color-green", "--color-green-solid", "--color-green-solid-hover");
+  if (palette.dangerLight) set("--color-red-light", palette.dangerLight);
+  if (palette.successLight) set("--color-green-light", palette.successLight);
+
+  return vars;
 };
 
-export const createTheme = (theme: Partial<TypeTheme>): TypeTheme => {
+/** Spacing / radius / font-size scales and the font family (mode independent). */
+const scaleVars = (theme: TypeThemeInput): Vars => {
+  const vars: Vars = {};
+  const px = (n: number) => `${Math.round(n * 2) / 2}px`;
+
+  const spacingBase = theme.padding?.base ?? theme.gap?.base;
+  if (typeof spacingBase === "number" && spacingBase > 0) {
+    const k = spacingBase / 10; // 10px is the default base (--spacing-9).
+    SPACING.forEach((v, i) => (vars[`--spacing-${i + 1}`] = px(v * k)));
+  }
+  const radiusBase = theme.borderRadius?.base ?? theme.borderRadius?.md;
+  if (typeof radiusBase === "number" && radiusBase >= 0) {
+    const k = radiusBase / 6; // --radius-md
+    Object.entries(RADII).forEach(([name, v]) => (vars[`--radius-${name}`] = px(v * k)));
+  }
+  if (typeof theme.fontSize === "number" && theme.fontSize > 0) {
+    const k = theme.fontSize / 14; // --font-size-lg is the body size
+    Object.entries(FONT_SIZES).forEach(([name, v]) => (vars[`--font-size-${name}`] = px(v * k)));
+  }
+  if (theme.fontFamily) vars["--font-sans"] = theme.fontFamily;
+  return vars;
+};
+
+const block = (selector: string, vars: Vars) =>
+  Object.keys(vars).length
+    ? `${selector} {\n${Object.entries(vars)
+        .map(([k, v]) => `  ${k}: ${v};`)
+        .join("\n")}\n}\n`
+    : "";
+
+/**
+ * The token values a theme produces, without applying them. Spread them onto a container's
+ * `style` to theme only that part of the page: `<div style={getThemeVariables(t, "light")}>`.
+ */
+export const getThemeVariables = (theme: TypeThemeInput, mode: TypeMode = "light"): Vars => {
+  const { mode: paletteMode = "light", tonalOffset: _t, ...palette } = theme.palette ?? {};
+  const merged = { ...(paletteMode === mode ? palette : {}), ...theme[mode] };
+  return { ...scaleVars(theme), ...paletteVars(merged, mode) };
+};
+
+/** Removes a theme applied with createTheme (the default tokens apply again). */
+export const resetTheme = () => {
+  document.getElementById(STYLE_ID)?.remove();
+  customTheme = null;
+};
+
+/**
+ * Applies a theme to the whole document.
+ *
+ *   createTheme({ palette: { mode: "dark" } })            // switch mode only
+ *   createTheme({ palette: { primary: "#0f766e" } })      // brand colour (light mode)
+ *   createTheme({ light: { primary: "#0f766e" }, dark: { primary: "#2dd4bf" } })
+ *   createTheme({ padding: { base: 8 }, borderRadius: { base: 4 }, fontSize: 15 })
+ *
+ * `palette` applies to the mode in `palette.mode` (light when unset); `light` / `dark` set
+ * each mode explicitly.
+ */
+export const createTheme = (theme: TypeThemeInput): TypeTheme => {
+  const root = document.documentElement;
+  const mode = theme.palette?.mode;
+  if (mode === "dark") root.setAttribute("data-theme", "dark");
+  else if (mode === "light") root.removeAttribute("data-theme");
+
+  const result: TypeTheme = {
+    palette: { ...theme.palette },
+    padding: { ...theme.padding },
+    gap: { ...theme.gap },
+    borderRadius: { ...(theme.borderRadius as Partial<TypeBorderRadius>) },
+    fontSize: theme.fontSize as number,
+    fontFamily: theme.fontFamily as string,
+  };
+
+  // Older versions wrote every token inline on <html>; clear those so they can't pin a mode.
+  for (const name of Array.from(root.style)) if (name.startsWith("--")) root.style.removeProperty(name);
+
+  // `createTheme({ palette: { mode } })` only switches the mode and keeps any custom theme.
+  const { mode: _mode, tonalOffset: _offset, ...paletteRest } = theme.palette ?? {};
+  const customises =
+    Object.keys(paletteRest).length > 0 ||
+    !!theme.light ||
+    !!theme.dark ||
+    theme.padding?.base !== undefined ||
+    theme.gap?.base !== undefined ||
+    theme.borderRadius?.base !== undefined ||
+    theme.borderRadius?.md !== undefined ||
+    theme.fontSize !== undefined ||
+    !!theme.fontFamily;
+  if (!customises) return result;
   customTheme = JSON.parse(JSON.stringify(theme));
 
-  const primaryColors = generateColorVariants(
-    theme.palette?.primary || DEFAULT_VALUES.PALETTE.PRIMARY,
-    theme.palette?.tonalOffset
-  );
+  const paletteMode: TypeMode = mode ?? "light";
+  const lightPalette = { ...(paletteMode === "light" ? paletteRest : {}), ...theme.light };
+  const darkPalette = { ...(paletteMode === "dark" ? paletteRest : {}), ...theme.dark };
 
-  const successColors = generateColorVariants(
-    theme.palette?.success || DEFAULT_VALUES.PALETTE.SUCCESS,
-    theme.palette?.tonalOffset
-  );
-  const dangerColors = generateColorVariants(
-    theme.palette?.danger || DEFAULT_VALUES.PALETTE.DANGER,
-    theme.palette?.tonalOffset
-  );
-  const softColors = generateColorVariants(
-    theme.palette?.soft || DEFAULT_VALUES.PALETTE.SOFT,
-    theme.palette?.tonalOffset
-  );
+  const css =
+    block(":root", { ...scaleVars(theme), ...paletteVars(lightPalette, "light") }) +
+    block(':root[data-theme="dark"]', paletteVars(darkPalette, "dark"));
 
-  const baseBorderRadius = theme.borderRadius?.base ?? DEFAULT_VALUES.BORDER_RADIUS;
-  const basePadding = theme.padding?.base ?? DEFAULT_VALUES.PADDING;
-  const baseGap = theme.gap?.base ?? DEFAULT_VALUES.GAP;
+  let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!css) {
+    el?.remove();
+  } else {
+    if (!el) {
+      el = document.createElement("style");
+      el.id = STYLE_ID;
+      document.head.appendChild(el);
+    }
+    el.textContent = css;
+  }
 
-  const mode = theme.palette?.mode;
-  const defaultPalette = mode ? defaultPaletes[mode] : undefined;
-
-  const getPaletteValue = (key: keyof TypePalette, fallback: string | number) =>
-    (theme.palette?.[key] || defaultPalette?.[key] || fallback) as string;
-  const getBorderRadiusValue = (key: keyof TypeBorderRadius, ratio: number) =>
-    theme.borderRadius?.[key] ?? baseBorderRadius * ratio;
-  const getPaddingValue = (key: keyof TypeSpacing, ratio: number) =>
-    theme.padding?.[key] ?? baseGap * ratio;
-  const getGapValue = (key: keyof TypeSpacing, ratio: number) =>
-    theme.gap?.[key] ?? basePadding * ratio;
-
-  const finalTheme: TypeTheme = {
-    palette: {
-      primary: getPaletteValue("primary", primaryColors.base),
-      primaryLight: getPaletteValue("primaryLight", primaryColors.light),
-      primaryDark: getPaletteValue("primaryDark", primaryColors.dark),
-
-      danger: getPaletteValue("danger", dangerColors.base),
-      dangerLight: getPaletteValue("dangerLight", dangerColors.light),
-      dangerDark: getPaletteValue("dangerDark", dangerColors.dark),
-
-      success: getPaletteValue("success", successColors.base),
-      successLight: getPaletteValue("successLight", successColors.light),
-      successDark: getPaletteValue("successDark", successColors.dark),
-
-      soft: getPaletteValue("soft", softColors.base),
-      softLight: getPaletteValue("softLight", softColors.light),
-      softDark: getPaletteValue("softDark", softColors.dark),
-
-      background: getPaletteValue("background", DEFAULT_VALUES.PALETTE.BACKGROUND),
-      menuBackground: getPaletteValue("menuBackground", DEFAULT_VALUES.PALETTE.MENU_BACKGROUND),
-      zebra: getPaletteValue("zebra", DEFAULT_VALUES.PALETTE.ZEBRA),
-
-      border: getPaletteValue("border", DEFAULT_VALUES.PALETTE.BORDER),
-      boxShadow: getPaletteValue("boxShadow", DEFAULT_VALUES.PALETTE.BOX_SHADOW),
-
-      fontPrimary: getPaletteValue("fontPrimary", DEFAULT_VALUES.PALETTE.FONT_PRIMARY),
-      fontSecondary: getPaletteValue("fontSecondary", DEFAULT_VALUES.PALETTE.FONT_SECONDARY),
-
-      inputBackground: getPaletteValue("inputBackground", DEFAULT_VALUES.PALETTE.INPUT_BACKGROUND),
-      inputPlaceholder: getPaletteValue(
-        "inputPlaceholder",
-        DEFAULT_VALUES.PALETTE.INPUT_PLACEHOLDER
-      ),
-
-      tonalOffset: getPaletteValue(
-        "tonalOffset",
-        DEFAULT_VALUES.PALETTE.TONAL_OFFSET
-      ) as unknown as TypePaletteTonalOffset,
-      mode: theme.palette?.mode,
-    },
-    borderRadius: {
-      sm: getBorderRadiusValue("sm", 0.6),
-      md: getBorderRadiusValue("md", 1),
-      lg: getBorderRadiusValue("lg", 2),
-    },
-    padding: {
-      xs: getPaddingValue("xs", 0.25),
-      sm: getPaddingValue("sm", 0.5),
-      md: getPaddingValue("md", 1),
-      lg: getPaddingValue("lg", 1.5),
-      xl: getPaddingValue("xl", 2),
-    },
-    gap: {
-      xs: getGapValue("xs", 0.25),
-      sm: getGapValue("sm", 0.5),
-      md: getGapValue("md", 1),
-      lg: getGapValue("lg", 1.5),
-      xl: getGapValue("xl", 2),
-    },
-    fontSize: theme.fontSize || DEFAULT_VALUES.FONT_SIZE,
-    fontFamily: theme.fontFamily || DEFAULT_VALUES.FONT_FAMILY,
-  };
-
-  setCSSVariables(finalTheme);
-
-  return finalTheme;
+  return result;
 };
 
-const generateColorVariants = (color: string, tonalOffset: TypePaletteTonalOffset = 0.2) => {
-  const { h, s, l } = utils.color.hexToHSL(color);
-  const lightOffset = typeof tonalOffset === "number" ? tonalOffset : tonalOffset.light;
-  const darkOffset = typeof tonalOffset === "number" ? tonalOffset : tonalOffset.dark;
-
-  return {
-    base: color,
-    light: utils.color.hslToHex(h, s, Math.min(1, l + lightOffset)),
-    dark: utils.color.hslToHex(h, s, Math.max(0, l - darkOffset)),
-  };
-};
+// Kept for callers of the old API.
+export type { TypePaletteTonalOffset, TypeSpacing };

@@ -1,4 +1,9 @@
 .jsonContainer {
   color: var(--color-text-primary);
   font-size: var(--font-size-lg);
+  // Keep JSON.stringify indentation / line breaks.
+  white-space: pre;
+  font-family: var(--font-mono, monospace);
+  display: block;
+  overflow-x: auto;
 }

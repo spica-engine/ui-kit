@@ -2,6 +2,7 @@ import React, { memo, CSSProperties, ReactNode, RefObject, FC } from "react";
 import styles from "./FlexElement.module.scss";
 import { TypeFlexContainer, TypeFlexDimension } from "@utils/interface";
 import { useFlexStyles } from "custom-hooks/useFlexStyles";
+import { cx } from "@utils/cx";
 
 export type TypeFlexElement = {
   ref?: RefObject<HTMLDivElement | null>;
@@ -37,7 +38,7 @@ const FlexElement: FC<TypeFlexElement> = ({
       onClick={onClick}
       {...props}
       style={{ ...style, ...inlineStyles }}
-      className={`${props.className} ${styles.flexElement} ${classes}`}
+      className={cx(props.className, styles.flexElement, classes)}
     >
       {children}
     </div>

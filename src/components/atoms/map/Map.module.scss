@@ -4,9 +4,14 @@
   border-radius: var(--radius-md);
 
   :global {
-    .leaflet-control-container {
-      .leaflet-bottom {
-        display: none !important;
+    // Keep the (required) OSM attribution readable.
+    .leaflet-control-attribution {
+      font-size: 10px;
+      color: #333;
+      background: rgba(255, 255, 255, 0.9);
+
+      a {
+        color: #0b5394;
       }
     }
   }
@@ -16,4 +21,31 @@
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+// Dark mode: the OpenStreetMap tiles are only available in a light style, so they are
+// inverted and toned down. Only the tile layer is filtered; markers, controls and the
+// attribution keep their real colors.
+:global(html[data-theme="dark"]) .map :global(.leaflet-tile-pane) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+}
+
+:global(html[data-theme="dark"]) .map :global(.leaflet-container),
+:global(html[data-theme="dark"]) .map:global(.leaflet-container) {
+  background: var(--color-surface-2);
+}
+
+:global(html[data-theme="dark"]) .map :global(.leaflet-control-attribution) {
+  background: rgba(var(--color-surface-rgb), 0.85);
+  color: var(--color-text-muted);
+
+  a {
+    color: var(--color-accent-text);
+  }
+}
+
+:global(html[data-theme="dark"]) .map :global(.leaflet-bar a) {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-bottom-color: var(--color-border);
 }

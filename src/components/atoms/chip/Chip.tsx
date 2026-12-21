@@ -4,6 +4,7 @@ import styles from "./Chip.module.scss";
 import Icon from "../icon/Icon";
 import Button from "../button/Button";
 import { IconName } from "@utils/iconList";
+import { cx } from "@utils/cx";
 
 export type TypeChip = {
   label?: string;
@@ -12,6 +13,10 @@ export type TypeChip = {
   onDelete?: () => void;
   suffixIcon?: IconName;
   suffixOnClick?: () => void;
+  /** Accessible name of the delete button (default: `Remove <label>`). */
+  deleteLabel?: string;
+  /** Accessible name of the suffix icon button (default: the icon name). */
+  suffixLabel?: string;
 } & TypeFluidContainer;
 
 const Chip: FC<TypeChip> = ({
@@ -21,8 +26,13 @@ const Chip: FC<TypeChip> = ({
   onDelete,
   suffixIcon,
   suffixOnClick,
+  deleteLabel,
+  suffixLabel,
   ...props
 }) => {
+  const buttonLabel = suffixIcon
+    ? suffixLabel ?? suffixIcon
+    : deleteLabel ?? (label ? `Remove ${label}` : "Remove");
   return (
     <FluidContainer
       dimensionX="hug"
@@ -33,7 +43,14 @@ const Chip: FC<TypeChip> = ({
         ...props.prefix,
       }}
       root={{
-        children: label,
+        children:
+          typeof label === "string" ? (
+            <span className={styles.label} title={label}>
+              {label}
+            </span>
+          ) : (
+            label
+          ),
         ...props.root,
       }}
       suffix={
@@ -45,6 +62,8 @@ const Chip: FC<TypeChip> = ({
               className={styles.closeButton}
               shape="circle"
               color="transparent"
+              type="button"
+              aria-label={buttonLabel}
               onClick={suffixIcon ? suffixOnClick : onDelete}
             >
               <Icon name={suffixIcon || "close"} />
@@ -54,7 +73,7 @@ const Chip: FC<TypeChip> = ({
         }
       }
       {...props}
-      className={`${props.className} ${styles.chip} ${styles[variant]} ${!onDelete && !suffixIcon ? styles.noButton : ""}`}
+      className={cx(props.className, styles.chip, styles[variant], !onDelete && !suffixIcon && styles.noButton)}
     />
   );
 };

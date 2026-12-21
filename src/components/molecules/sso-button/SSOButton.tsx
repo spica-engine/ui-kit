@@ -5,6 +5,7 @@ import { IconName } from "@utils/iconList";
 import styles from "./SSOButton.module.scss";
 import Text from "@atoms/text/Text";
 import { useOnClickOutside } from "@custom-hooks/useOnClickOutside";
+import { cx } from "@utils/cx";
 
 export type TypeSSOButton = {
   icon: IconName;
@@ -29,7 +30,9 @@ const SSOButton: FC<TypeSSOButton> = ({ icon, label, onClick, ...props }) => {
   return (
     <FluidContainer
       ref={containerRef}
-      dimensionX={200}
+      // At least 200px, wider when the label needs it (it used to spill past a fixed 200px).
+      dimensionX="hug"
+      style={{ minWidth: 200 }}
       alignment="leftCenter"
       mode="fill"
       gap={10}
@@ -46,8 +49,17 @@ const SSOButton: FC<TypeSSOButton> = ({ icon, label, onClick, ...props }) => {
         children: isClicked ? <Icon name="check" size="sm" className={styles.active} /> : undefined,
       }}
       onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      aria-pressed={isClicked}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
       {...props}
-      className={` ${props.className} ${styles.ssoButton} ${isClicked ? styles.clicked : ""}`}
+      className={cx(props.className, styles.ssoButton, isClicked && styles.clicked)}
     />
   );
 };

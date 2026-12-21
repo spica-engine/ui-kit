@@ -16,12 +16,22 @@
   display: flex;
   align-items: center;
   width: 100%;
+  min-width: 0;
+}
+
+// The date is one line; a long value ends in an ellipsis instead of wrapping out of the field.
+.stringValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .iconGroup {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 6px;
   cursor: pointer;
 }
@@ -34,16 +44,28 @@
   transition: opacity var(--transition-base) ease;
 }
 
-.stringValueWrapper:hover .clearIcon {
+.stringValueWrapper:hover .clearIcon,
+.clearButton:focus-visible .clearIcon {
   opacity: 0.7;
+}
+
+.clearButton {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
 }
 
 .clearIcon:hover {
   opacity: 1 !important;
 }
 
+// A stored value that isn't a valid date is shown as-is in a neutral chip.
+// The value reads as plain text in the row (no chip).
 .stringValue {
-  font-size: 14px;
-  text-transform: capitalize;
-  padding: 2px 8px;
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
 }

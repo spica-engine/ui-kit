@@ -25,11 +25,12 @@ export function useFlexStyles<T extends Partial<TypeFlexContainer & TypeFlexDime
       .join(" ")
       .trim();
 
-    const inlineStyles = {
-      gap: `${gap}px`,
-      width: typeof dimensionX === "number" ? `${dimensionX}px` : undefined,
-      height: typeof dimensionY === "number" ? `${dimensionY}px` : undefined,
-    };
+    // Only set keys that have a value: `width: undefined` would otherwise wipe a width
+    // passed through the `style` prop (inline styles are spread after `style`).
+    const inlineStyles: { gap?: string; width?: string; height?: string } = {};
+    if (gap !== undefined) inlineStyles.gap = `${gap}px`;
+    if (typeof dimensionX === "number") inlineStyles.width = `${dimensionX}px`;
+    if (typeof dimensionY === "number") inlineStyles.height = `${dimensionY}px`;
 
     return { classes, inlineStyles };
   }, [options]);

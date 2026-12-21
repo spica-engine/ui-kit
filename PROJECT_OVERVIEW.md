@@ -1,6 +1,6 @@
 # Oziko UI Kit — Project Overview
 
-> **Package**: `oziko-ui-kit` &nbsp;|&nbsp; **Version**: 0.0.122 &nbsp;|&nbsp; **Visibility**: Public npm  
+> **Package**: `@spica/ui-kit` &nbsp;|&nbsp; **Version**: 0.0.122 &nbsp;|&nbsp; **Visibility**: Public npm  
 > A reusable React component library built with TypeScript following the Atomic Design System pattern.
 
 ---
@@ -27,7 +27,7 @@
 
 | Property        | Value                                            |
 |-----------------|--------------------------------------------------|
-| Package name    | `oziko-ui-kit`                                   |
+| Package name    | `@spica/ui-kit`                                   |
 | Version         | `0.0.122`                                        |
 | License         | Public npm                                       |
 | Entry (CJS)     | `dist/index.cjs.js`                              |
@@ -327,7 +327,7 @@ This means consumers only need to provide the three brand base colours.
 ### Usage
 
 ```tsx
-import { createTheme, useTheme } from 'oziko-ui-kit';
+import { createTheme, useTheme } from '@spica/ui-kit';
 
 const theme = createTheme({
   palette: { primary: '#6366F1', mode: 'dark' }

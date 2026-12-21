@@ -17,3 +17,9 @@
     padding: 0;
   }
 }
+
+// Highlight while a file is dragged over the field.
+.dragActive {
+  outline: 1px dashed var(--color-accent);
+  background: var(--color-accent-subtle);
+}

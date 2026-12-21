@@ -1,5 +1,7 @@
 .dropdown {
-  z-index: 1000;
+  /* Rendered on document.body: it must sit above drawers and modals (2000)
+     that host the editor, and below notifications (9999). */
+  z-index: 9000;
   display: block;
   position: fixed;
   border-radius: var(--radius-md);
@@ -16,6 +18,8 @@
     display: flex;
     align-content: center;
     flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-7);
     flex-shrink: 0;
     justify-content: space-between;
     border: 0;
@@ -61,7 +65,7 @@
   width: 20px;
   height: 20px;
   user-select: none;
-  margin-right: 12px;
+  margin-inline-end: 12px;
   line-height: 16px;
   background-size: contain;
   background-position: center;
@@ -105,8 +109,8 @@ button.toolbar-item.active i {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1px;
-  padding: 4px 7px;
+  gap: 0;
+  padding: 4px 5px;
   border: 1px solid var(--color-border);
   border-bottom: none;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -145,8 +149,8 @@ button.toolbar-item.active i {
     border-radius: var(--radius-sm);
     height: 22px;
     display: flex;
-    gap: var(--spacing-3);
-    padding: 0 var(--spacing-4);
+    gap: var(--spacing-1);
+    padding: 0 var(--spacing-3);
   }
 }
 
@@ -154,5 +158,5 @@ button.toolbar-item.active i {
   width: 1px;
   height: 14px;
   background: var(--color-border);
-  margin: 4px 2px;
+  margin: 4px 1px;
 }

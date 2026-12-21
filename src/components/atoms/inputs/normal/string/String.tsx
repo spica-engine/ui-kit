@@ -1,13 +1,14 @@
 import Icon from "@atoms/icon/Icon";
 import Input, { TypeInput } from "components/atoms/input/Input";
-import React, { FC, memo, useState, useRef } from "react";
-import Text from "@atoms/text/Text";
+import React, { FC, memo, useState, useRef, useId } from "react";
 import styles from "./String.module.scss";
 import Select, { TypeSelectRef } from "@molecules/select/Select";
-import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
+import { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import { TypeFluidContainer } from "@atoms/fluid-container/FluidContainer";
 import { IconName } from "@utils/iconList";
 import { useOnClickOutside } from "custom-hooks/useOnClickOutside";
+import { cx } from "@utils/cx";
+import InputRow, { hasValue } from "../shared/InputRow";
 
 export type TypeStringInput = {
   label?: string;
@@ -19,6 +20,8 @@ export type TypeStringInput = {
   selectProps?: TypeFluidContainer;
   inputContainerClassName?: string;
   iconName?: IconName;
+  /** Show the small type badge next to the label (hidden by default). */
+  showTypeBadge?: boolean;
 };
 
 const StringInput: FC<TypeStringInput & TypeFlexElement> = ({
@@ -31,8 +34,13 @@ const StringInput: FC<TypeStringInput & TypeFlexElement> = ({
   inputProps,
   inputContainerClassName,
   iconName = "formatQuoteClose",
+  showTypeBadge = false,
   ...props
 }) => {
+  const id = useId();
+  const inputId = inputProps?.id ?? `${id}-input`;
+  const labelId = `${id}-label`;
+  const descriptionId = `${id}-description`;
   const selectRef = useRef<TypeSelectRef>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropDownRef = useRef<HTMLDivElement>(null);
@@ -53,59 +61,53 @@ const StringInput: FC<TypeStringInput & TypeFlexElement> = ({
   });
 
   return (
-    <FlexElement
-      direction="vertical"
-      alignment="leftTop"
-      dimensionX="fill"
-      ref={containerRef}
-      {...props}
-      className={`${styles.field} ${props.className ?? ""}`}
+    <InputRow
+      rootRef={containerRef}
+      className={cx(styles.field, props.className)}
+      style={props.style}
+      label={label}
+      icon={iconName}
+      htmlFor={options ? undefined : inputId}
+      labelId={labelId}
+      filled={hasValue(value)}
+      focused={isFocused}
+      description={description}
+      descriptionId={descriptionId}
+      suffix={showTypeBadge ? <span className={styles.fieldType}>string</span> : undefined}
+      rowClassName={inputContainerClassName}
+      onRowClick={() => handleFocusChange(true)}
     >
-      {label && (
-        <div className={styles.fieldHead}>
-          <div className={styles.fieldName}>
-            <Icon className={styles.icon} name={iconName} />
-            <span>{label}</span>
-          </div>
-          <span className={styles.fieldType}>string</span>
-        </div>
+      {options ? (
+        <Select
+          selectRef={selectRef}
+          externalDropdownRef={dropDownRef}
+          disableClick
+          options={options}
+          value={value}
+          placeholder=""
+          onChange={(val) => {
+            onChange?.(val as string);
+            setIsFocused(false);
+          }}
+          {...(label ? { "aria-labelledby": labelId } : {})}
+          {...selectProps}
+          className={cx(styles.select, selectProps?.className)}
+        />
+      ) : (
+        <Input
+          ref={inputRef}
+          id={inputId}
+          aria-describedby={description ? descriptionId : undefined}
+          value={value}
+          placeholder={label ? `Enter ${label}` : undefined}
+          onChange={(e) => onChange?.(e.target.value)}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          {...inputProps}
+          className={cx(styles.input, inputProps?.className)}
+        />
       )}
-      <div
-        className={`${styles.inputBox} ${isFocused ? styles.inputBoxFocused : ""} ${inputContainerClassName ?? ""}`}
-        onClick={() => handleFocusChange(true)}
-      >
-        {options ? (
-          <Select
-            selectRef={selectRef}
-            externalDropdownRef={dropDownRef}
-            disableClick
-            options={options}
-            value={value}
-            placeholder=""
-            onChange={(val) => {
-              onChange?.(val as string);
-              setIsFocused(false);
-            }}
-            {...selectProps}
-            className={`${styles.select} ${selectProps?.className ?? ""}`}
-          />
-        ) : (
-          <Input
-            ref={inputRef}
-            value={value}
-            placeholder={label ? `Enter ${label}` : undefined}
-            onChange={(e) => onChange?.(e.target.value)}
-            {...inputProps}
-            className={`${styles.input} ${inputProps?.className ?? ""}`}
-          />
-        )}
-      </div>
-      {description && (
-        <Text size="xsmall" variant="secondary" className={styles.description}>
-          {description}
-        </Text>
-      )}
-    </FlexElement>
+    </InputRow>
   );
 };
 

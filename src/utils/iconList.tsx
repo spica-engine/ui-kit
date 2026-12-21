@@ -7,6 +7,10 @@ import FacebookOutlinedIcon from "@mui/icons-material/FacebookOutlined";
 import GitHubIcon from "@mui/icons-material/GitHub";
 import CommitIcon from "@mui/icons-material/Commit";
 import CheckIcon from "@mui/icons-material/Check";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ReplayIcon from "@mui/icons-material/Replay";
 import SearchIcon from "@mui/icons-material/Search";
 import BugReportIcon from "@mui/icons-material/BugReport";
@@ -51,11 +55,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import QuestionMarkOutlinedIcon from "@mui/icons-material/QuestionMarkOutlined";
 import SettingsIcon from "@mui/icons-material/Settings";
 import PeopleIcon from "@mui/icons-material/People";
-import LocalGroceryStoreIcon from "@mui/icons-material/LocalGroceryStore";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import ViewAgendaSharpIcon from "@mui/icons-material/ViewAgendaSharp";
 import MemoryIcon from "@mui/icons-material/Memory";
-import WebhookIcon from "@mui/icons-material/Webhook";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import FormatAlignLeftIcon from "@mui/icons-material/FormatAlignLeft";
@@ -95,7 +97,6 @@ import {
   SvgThreeDotsV,
   SvgClose,
   SvgList,
-  SvgBucket,
   SvgStorage,
   SvgCopy,
   SvgSave,
@@ -122,7 +123,6 @@ import {
   SvgDocument,
   SvgCalendar,
   SvgNumberField,
-  SvgFunctions,
   SvgGit,
   SvgGithub,
   SvgArrowUp,
@@ -144,7 +144,7 @@ import {
   SvgFieldTextarea,
 } from "./spicaSvgIcons";
 
-export type IconName =
+export type BuiltInIconName =
   | "article"
   | "clockOutline"
   | "login"
@@ -198,13 +198,12 @@ export type IconName =
   | "minus"
   | "close"
   | "help"
+  | "alertCircle"
+  | "information"
+  | "warning"
+  | "checkCircle"
   | "cog"
-  | "identities"
-  | "assetstore"
   | "dashboard"
-  | "bucket"
-  | "function"
-  | "webhook"
   | "storage"
   | "chevronLeft"
   | "formatBold"
@@ -215,7 +214,6 @@ export type IconName =
   | "formatColorText"
   | "formatColorFill"
   | "strikethroughS"
-  | "webhook"
   | "storage"
   | "chevronLeft"
   | "invertColors"
@@ -270,7 +268,7 @@ export type IconName =
 export type IconSize = "xs" | "sm" | "md" | "lg" | number;
 
 export const iconMap: {
-  [key in IconName]: React.ComponentType<{ className?: string; style?: CSSProperties }>;
+  [key in BuiltInIconName]: React.ComponentType<{ className?: string; style?: CSSProperties }>;
 } = {
   article: ArticleIcon,
   clockOutline: QueryBuilderIcon,
@@ -325,13 +323,12 @@ export const iconMap: {
   minus: RemoveIcon,
   close: SvgClose,
   help: QuestionMarkOutlinedIcon,
+  alertCircle: ErrorOutlineIcon,
+  information: InfoOutlinedIcon,
+  warning: WarningAmberOutlinedIcon,
+  checkCircle: CheckCircleOutlineIcon,
   cog: SvgSettings,
-  identities: SvgUsers,
-  assetstore: LocalGroceryStoreIcon,
   dashboard: SvgDashboard,
-  bucket: SvgBucket,
-  function: SvgFunctions,
-  webhook: WebhookIcon,
   storage: SvgStorage,
   chevronLeft: SvgChevronLeft,
   formatBold: FormatBoldIcon,
@@ -391,3 +388,33 @@ export const iconMap: {
   fieldColor: SvgFieldColor,
   fieldTextarea: SvgFieldTextarea,
 };
+
+/**
+ * App-specific icon names. Extend it with declaration merging so registered icons are
+ * type-checked like the built-in ones:
+ *
+ *   declare module "@spica/ui-kit/dist/utils/iconList" {
+ *     interface CustomIconRegistry { bucket: true; webhook: true }
+ *   }
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface CustomIconRegistry {}
+
+export type IconName = BuiltInIconName | Extract<keyof CustomIconRegistry, string>;
+
+export type IconComponent = React.ComponentType<{ className?: string; style?: CSSProperties }>;
+
+const customIcons: Record<string, IconComponent> = {};
+
+/** Adds (or replaces) icons by name, e.g. at app start-up: `registerIcons({ bucket: BucketSvg })`. */
+export const registerIcons = (icons: Record<string, IconComponent>) => {
+  Object.assign(customIcons, icons);
+};
+
+/** The component for an icon name: app-registered icons first, then the built-in set. */
+export const resolveIcon = (name: string): IconComponent | undefined =>
+  customIcons[name] ?? (iconMap as Record<string, IconComponent>)[name];
+
+/** True when `name` is an icon this kit can render (stored names may be legacy Material ids). */
+export const isIconName = (name: unknown): name is IconName =>
+  typeof name === "string" && resolveIcon(name) !== undefined;

@@ -1,6 +1,7 @@
 import React, { FC, memo, ReactNode } from "react";
 import FlexElement, { TypeFlexElement } from "../flex-element/FlexElement";
 import styles from "./ListRow.module.scss";
+import { cx } from "@utils/cx";
 
 export type TypeListRow = {
   ref?: React.Ref<HTMLDivElement>;
@@ -18,7 +19,7 @@ const ListRowComponent: FC<TypeListRow> = ({ children, ...props }) => {
       alignment="leftCenter"
       gap={10}
       {...props}
-      className={`${props.className} ${styles.rowContainer}`}
+      className={cx(props.className, styles.rowContainer)}
     >
       {children}
     </FlexElement>
@@ -27,7 +28,7 @@ const ListRowComponent: FC<TypeListRow> = ({ children, ...props }) => {
 
 const ListCell = memo(({ children, ...props }: TypeFlexElement) => {
   return (
-    <FlexElement dimensionX="hug" {...props} className={`${props.className}`}>
+    <FlexElement dimensionX="hug" {...props} className={cx(props.className)}>
       {children}
     </FlexElement>
   );

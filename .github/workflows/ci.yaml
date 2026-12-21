@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+
+      # Stories are excluded from the library tsconfig; check them separately.
+      - name: Typecheck stories
+        run: npx tsc --noEmit -p .storybook/tsconfig.json
+
+      - name: Build the library
+        run: yarn rollup -c
+
+      # Every story renders, its interaction test passes and axe finds no violations.
+      - name: Storybook tests (interactions + accessibility)
+        run: yarn test-storybook
+
+      # Fills every story with long text and fails when a component's content spills out
+      # of its box (stories in scripts/overflow-allowlist.json are reviewed exceptions).
+      - name: Build Storybook
+        run: yarn build-storybook --quiet
+      - name: Long-content layout check
+        run: node scripts/check-overflow.mjs

@@ -7,7 +7,11 @@ export type TypeJson = {
 };
 
 const Json: React.FC<TypeJson> = ({ data }) => {
-  return <Text className={styles.jsonContainer}>{JSON.stringify(data, null, 2)}</Text>;
+  return (
+    <Text className={styles.jsonContainer} role="code">
+      {JSON.stringify(data, null, 2)}
+    </Text>
+  );
 };
 
 export default memo(Json);

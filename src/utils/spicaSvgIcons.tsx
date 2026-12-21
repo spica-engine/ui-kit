@@ -3,11 +3,12 @@ import React, { CSSProperties, memo } from "react";
 type SvgIconProps = {
   className?: string;
   style?: CSSProperties;
-};
+} & Omit<React.SVGProps<SVGSVGElement>, "ref">;
 
 function createSvgIcon(children: React.ReactNode): React.ComponentType<SvgIconProps> {
-  const SvgIcon = ({ className, style }: SvgIconProps) => (
+  const SvgIcon = ({ className, style, ...rest }: SvgIconProps) => (
     <svg
+      {...rest}
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       fill="none"
@@ -81,14 +82,6 @@ export const SvgList = createSvgIcon(
 );
 
 // ─── Data & Storage ──────────────────────────────────────────────────────────
-
-export const SvgBucket = createSvgIcon(
-  <>
-    <ellipse cx="12" cy="5" rx="9" ry="3" />
-    <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
-    <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
-  </>
-);
 
 export const SvgStorage = createSvgIcon(
   <>
@@ -286,13 +279,6 @@ export const SvgNumberField = createSvgIcon(
 
 // ─── Developer ───────────────────────────────────────────────────────────────
 
-export const SvgFunctions = createSvgIcon(
-  <>
-    <polyline points="16 18 22 12 16 6" />
-    <polyline points="8 6 2 12 8 18" />
-  </>
-);
-
 export const SvgGit = createSvgIcon(
   <>
     <circle cx="18" cy="18" r="3" />
@@ -332,8 +318,9 @@ export const SvgExternal = createSvgIcon(
 );
 
 // Stroke search / magnify icon (matches design: circle r=8, diagonal line, sw=2.2)
-export const SvgSearch = memo(({ className, style }: SvgIconProps) => (
+export const SvgSearch = memo(({ className, style, ...rest }: SvgIconProps) => (
   <svg
+    {...rest}
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
     fill="none"
@@ -350,8 +337,9 @@ export const SvgSearch = memo(({ className, style }: SvgIconProps) => (
 ));
 
 // 2×3 dot grid drag handle (filled circles)
-export const SvgGrip = memo(({ className, style }: SvgIconProps) => (
+export const SvgGrip = memo(({ className, style, ...rest }: SvgIconProps) => (
   <svg
+    {...rest}
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
     fill="currentColor"

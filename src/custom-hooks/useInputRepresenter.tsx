@@ -15,9 +15,7 @@ import ArrayInput from "../components/atoms/inputs/normal/array/ArrayInput";
 import { utils } from "utils";
 import ChipInput, { TypeChipInput } from "@molecules/chip/ChipInput";
 import Text from "../components/atoms/text/Text";
-import RelationInput, { RelationType } from "@atoms/relation-input/RelationInput";
 import { IconName, Select, FlexElement, TypeLabeledValue, TypeSwitch } from "index.export";
-import { TypeRelationSelect } from "@atoms/relation-input/relation-select/RelationSelect";
 
 // TODO: This type is overly complex and combines properties for multiple input types.
 //       It should be split into separate types for each input type (e.g., TypeStringInputProperties, TypeNumberInputProperties, etc.).
@@ -25,7 +23,8 @@ import { TypeRelationSelect } from "@atoms/relation-input/relation-select/Relati
 //       This will improve type safety, readability, and maintainability.
 export type TypeProperties = {
   [key: string]: {
-    type: keyof typeof types;
+    /** A built-in type, or any type the app registers through `typeOverrides`. */
+    type: TypeInputType | (string & {});
     title: string;
     description?: string;
     options?: TypeOptions;
@@ -46,10 +45,13 @@ export type TypeProperties = {
     valueType?: TypeChipInput["valueType"];
     error?: TypeInputRepresenterError | string;
     id?: string;
-    relationType?: RelationType;
     icon?: IconName;
     placeholder?: string;
+    /** For string fields: the native input type, e.g. "password" to mask the value. */
+    inputType?: "text" | "password" | "email" | "url";
     popupClassName?: string;
+    /** Any other keys are passed through to the renderer (for app-registered types). */
+    [extra: string]: unknown;
   };
 };
 
@@ -81,7 +83,6 @@ export type TypeInputType =
   | "object"
   | "array"
   | "chip"
-  | "relation"
   | "select"
   | "json";
 
@@ -103,7 +104,13 @@ export type TypeChangeEvent<T> = {
 };
 
 export type TypeInputProps<T> = {
+  /**
+   * Property key. Non-enumerable, so `<Comp {...props} />` in a typeOverride doesn't spread a
+   * `key` prop into JSX (React warning); read it as `props.key` or `props.fieldKey`.
+   */
   key: string;
+  /** Same as `key` (enumerable). */
+  fieldKey?: string;
   title: string;
   description: string;
   value?: T;
@@ -112,6 +119,7 @@ export type TypeInputProps<T> = {
   size?: TypeSwitch["size"];
   icon?: IconName;
   placeholder?: string;
+  inputType?: "text" | "password" | "email" | "url";
 };
 
 export type TypeInputRepresenterError = {
@@ -143,14 +151,6 @@ type TypeArrayInputProps<T> = {
   errors?: TypeInputRepresenterError | string | null;
 } & TypeInputProps<T[]>;
 
-type TypeRelationInputProps<T> = {
-  getOptions: () => Promise<TypeLabeledValue[]>;
-  loadMoreOptions: () => Promise<TypeLabeledValue[]>;
-  searchOptions: (value: string) => Promise<TypeLabeledValue[]>;
-  totalOptionsLength: number;
-  relationType?: RelationType;
-  popupClassName?: string;
-} & TypeInputProps<T>;
 
 type TypeChipInputProps<T> = {
   valueType?: TypeChipInput["valueType"];
@@ -170,7 +170,6 @@ export type TypeInputTypeMap = {
   object: (props: TypeObjectInputProps<TypeRepresenterValue>) => ReactNode;
   array: (props: TypeArrayInputProps<TypeValueType>) => ReactNode;
   chip: (props: TypeChipInputProps<string[] | number[]>) => ReactNode;
-  relation: (props: TypeRelationInputProps<TypeLabeledValue[] | TypeLabeledValue>) => ReactNode;
   select: (props: TypeSelectInputProps<string>) => ReactNode;
   json: (props: TypeInputProps<any>) => ReactNode;
 };
@@ -185,6 +184,15 @@ const types: TypeInputTypeMap = {
       options={props.enum}
       onChange={(value) => {
         props.onChange?.({ key: props.key, value });
+      }}
+      inputProps={{
+        ...(props.placeholder ? { placeholder: props.placeholder } : {}),
+        ...(props.inputType
+          ? {
+              type: props.inputType,
+              ...(props.inputType === "password" ? { autoComplete: "new-password" } : {}),
+            }
+          : {}),
       }}
     />
   ),
@@ -225,7 +233,6 @@ const types: TypeInputTypeMap = {
       description={props.description}
       dimensionX="fill"
       onChange={(value) => props.onChange?.({ key: props.key, value })}
-      size={props.size}
       className={props.className}
     />
   ),
@@ -258,26 +265,27 @@ const types: TypeInputTypeMap = {
     />
   ),
   location: (props) => {
-    if (utils.api.isTypeLocation(props.value)) {
-      const coordinates = props?.value.coordinates;
-      props.value = { lat: coordinates[1], lng: coordinates[0] };
-    }
+    // GeoJSON Point values ({ type, coordinates: [lng, lat] }) are shown as { lat, lng } and
+    // emitted back in the same GeoJSON shape. Don't mutate props.
+    const isGeoJson = utils.api.isTypeLocation(props.value);
+    const coordinates: TypeCoordinates | undefined = isGeoJson
+      ? {
+          lat: (props.value as utils.api.TypeLocation).coordinates[1],
+          lng: (props.value as utils.api.TypeLocation).coordinates[0],
+        }
+      : (props.value as TypeCoordinates | undefined);
 
     const handleChangeLocation = (value: TypeCoordinates) => {
-      let normalizedValue: utils.api.TypeLocation | TypeCoordinates = value;
-      if (utils.api.isTypeLocation(props.value)) {
-        normalizedValue = {
-          type: "Point",
-          coordinates: [value.lng, value.lng],
-        };
-      }
+      const normalizedValue: utils.api.TypeLocation | TypeCoordinates = isGeoJson
+        ? { type: "Point", coordinates: [value.lng, value.lat] }
+        : value;
       props.onChange?.({ key: props.key, value: normalizedValue });
     };
 
     return (
       <LocationInput
         title={props.title}
-        coordinates={props.value as TypeCoordinates}
+        coordinates={coordinates as TypeCoordinates}
         onChange={handleChangeLocation}
         className={props.className}
       />
@@ -313,7 +321,7 @@ const types: TypeInputTypeMap = {
         title={props.title}
         description={props.description}
         value={props.value}
-        onChange={(value) => props.onChange?.({ key: props.title, value })}
+        onChange={(value) => props.onChange?.({ key: props.key, value })}
         minItems={props.minItems}
         maxItems={props.maxItems}
         items={props.items}
@@ -331,22 +339,6 @@ const types: TypeInputTypeMap = {
           props.onChange?.({ key: props.key, value });
         }}
         valueType={props.valueType}
-        className={props.className}
-      />
-    );
-  },
-  relation: (props) => {
-    return (
-      <RelationInput
-        value={props.value}
-        onChange={(value) => props.onChange?.({ key: props.key, value })}
-        label={props.title}
-        getOptions={props.getOptions}
-        loadMoreOptions={props.loadMoreOptions}
-        searchOptions={props.searchOptions}
-        totalOptionsLength={props.totalOptionsLength}
-        multiple={props.relationType === "onetomany"}
-        selectProps={{ popupClassName: props.popupClassName || "" } as TypeRelationSelect}
         className={props.className}
       />
     );
@@ -405,7 +397,37 @@ type TypeUseInputRepresenter = {
   onChange?: (value: any) => void;
   containerClassName?: string;
   errorClassName?: string;
-  typeOverrides?: Partial<TypeInputTypeMap>;
+  /**
+   * Replace built-in renderers or register new types (e.g. an app's "relation" field).
+   * Custom renderers receive the common props plus every extra key of the property.
+   */
+  typeOverrides?: Partial<TypeInputTypeMap> & Record<string, (props: any) => ReactNode>;
+};
+
+// Keys the representer maps itself; any other property key is passed through to the renderer.
+const KNOWN_KEYS = new Set([
+  "type", "title", "description", "options", "enum", "default", "items", "minItems", "maxItems",
+  "locationType", "className", "properties", "renderCondition", "size", "valueType", "error", "id",
+  "icon", "placeholder", "inputType", "popupClassName",
+]);
+
+const extrasOf = (el: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(el).filter(([k]) => !KNOWN_KEYS.has(k)));
+
+/** Adds `key` as a non-enumerable property (readable, but not spread into JSX). */
+const withHiddenKey = <T extends object>(key: string, props: T): T & { key: string } => {
+  Object.defineProperty(props, "key", { value: key, enumerable: false, writable: true });
+  return props as T & { key: string };
+};
+
+const warned = new Set<string>();
+/** Unknown types render nothing; warn once so a missing typeOverride is easy to spot. */
+const warnUnknownType = (type: string) => {
+  if (!warned.has(type)) {
+    warned.add(type);
+    console.warn(`useInputRepresenter: no renderer for type "${type}". Register it with typeOverrides.`);
+  }
+  return null;
 };
 
 const useInputRepresenter = ({
@@ -424,7 +446,9 @@ const useInputRepresenter = ({
     onChange?.(updatedValue);
   };
 
-  const effectiveTypes = typeOverrides ? { ...types, ...typeOverrides } : types;
+  const effectiveTypes: Record<string, (props: any) => ReactNode> = typeOverrides
+    ? { ...types, ...typeOverrides }
+    : (types as unknown as Record<string, (props: any) => ReactNode>);
   const hasCustomStyles = Boolean(containerClassName || errorClassName);
   return Object.entries(properties).map(([key, el]) => {
     const isObject = typeof value === "object" && !Array.isArray(value);
@@ -456,9 +480,10 @@ const useInputRepresenter = ({
         key={key}
         id={el.id ?? undefined}
       >
-        {/* @ts-ignore - effectiveTypes[el.type] union call cannot be statically narrowed */}
-        {effectiveTypes[el.type]({
-          key,
+        {!effectiveTypes[el.type] && warnUnknownType(el.type)}
+        {effectiveTypes[el.type]?.(withHiddenKey(key, {
+          ...extrasOf(el as Record<string, unknown>),
+          fieldKey: key,
           title: el.title,
           description: el.description!,
           //@ts-ignore
@@ -469,19 +494,15 @@ const useInputRepresenter = ({
           minItems: el.minItems,
           maxItems: el.maxItems,
           items: el.items,
-          onChange: (event) => handleChange(event),
-          getOptions: el.getOptions as () => Promise<TypeLabeledValue[]>,
-          loadMoreOptions: el.loadMoreOptions as () => Promise<TypeLabeledValue[]>,
-          searchOptions: el.searchOptions as (value: string) => Promise<TypeLabeledValue[]>,
-          totalOptionsLength: el.totalOptionsLength as number,
+          onChange: (event: { key: string; value: unknown }) => handleChange(event),
           size: el.size,
           valueType: el.valueType,
           errors: typeof _error === "string" ? undefined : _error,
           icon: el.icon,
           placeholder: el.placeholder,
-          relationType: el.relationType,
+          inputType: el.inputType,
           popupClassName: el.popupClassName,
-        })}
+        }))}
         {_error && typeof _error === "string" && (
           <Text
             className={errorClassName}

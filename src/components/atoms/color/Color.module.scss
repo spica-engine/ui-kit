@@ -1,5 +1,11 @@
 .color {
-  input {
+  .value {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  // Only the swatch is round; a text input next to it (hex value) keeps its own style.
+  input[type="color"] {
     cursor: pointer;
     -webkit-appearance: none;
     padding: 0;

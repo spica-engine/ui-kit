@@ -13,6 +13,8 @@ export interface CircularProgressProps {
   showLabel?: boolean;
   status?: CircularProgressStatus;
   label?: React.ReactNode;
+  /** Accessible name of the progressbar. */
+  "aria-label"?: string;
 }
 
 const progressSizes = {
@@ -46,6 +48,7 @@ const CircularProgress = ({
   showLabel = true,
   status = "normal",
   label,
+  "aria-label": ariaLabel = "Progress",
 }: CircularProgressProps) => {
   const diameter = progressSizes[size];
   const radius = (diameter - strokeWidth) / 2;
@@ -56,8 +59,19 @@ const CircularProgress = ({
   const iconSize = circularProgressIcon[size];
 
   return (
-    <div className={styles.container} style={{ width: diameter, height: diameter }}>
-      <svg className={styles.svg} width={diameter} height={diameter}>
+    <div
+      className={styles.container}
+      style={{ width: diameter, height: diameter }}
+      role="progressbar"
+      aria-label={ariaLabel}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(normalizedPercent)}
+      aria-valuetext={
+        status === "success" ? "Completed" : status === "danger" ? "Failed" : undefined
+      }
+    >
+      <svg className={styles.svg} width={diameter} height={diameter} aria-hidden="true">
         <circle
           className={styles.backgroundCircle}
           cx={diameter / 2}
@@ -76,7 +90,7 @@ const CircularProgress = ({
         />
       </svg>
       {showLabel && (
-        <div className={`${styles.centerText} ${styles[status]} ${styles[size]}`}>
+        <div className={`${styles.centerText} ${styles[status]} ${styles[size]}`} aria-hidden="true">
           {label !== undefined ? (
             label
           ) : icon ? (

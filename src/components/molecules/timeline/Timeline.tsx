@@ -1,4 +1,4 @@
-import { memo, useRef, FC, useEffect, useState } from "react";
+import { memo, useRef, FC, useEffect, useState, useCallback } from "react";
 import styles from "./Timeline.module.scss";
 import {
   Chart as ChartJS,
@@ -11,9 +11,7 @@ import {
   TimeScale,
   ChartData,
   Chart,
-  ScaleOptionsByType,
-  CartesianScaleTypeRegistry,
-  PluginOptionsByType,
+  ChartOptions,
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import zoomPlugin from "chartjs-plugin-zoom";
@@ -25,7 +23,6 @@ import FluidContainer, { TypeFluidContainer } from "@atoms/fluid-container/Fluid
 import FlexElement from "@atoms/flex-element/FlexElement";
 import Text from "@atoms/text/Text";
 import { utils } from "../../../utils";
-import { _DeepPartialObject } from "chart.js/dist/types/utils";
 import DraggableBar from "components/atoms/draggable-bar/DraggableBar";
 
 ChartJS.register(
@@ -41,11 +38,10 @@ ChartJS.register(
 );
 
 export type TypeBarChartData = ChartData<"bar", (number | [number, number] | null)[], unknown>;
-export type TypeScales =
-  | _DeepPartialObject<{ [key: string]: ScaleOptionsByType<keyof CartesianScaleTypeRegistry> }>
-  | undefined;
+// Public chart.js types only (no internal `chart.js/dist/types/...` imports).
+export type TypeScales = ChartOptions<"bar">["scales"];
 
-export type TypePlugins = _DeepPartialObject<PluginOptionsByType<"bar">> | undefined;
+export type TypePlugins = ChartOptions<"bar">["plugins"];
 
 export type TypeBarPosition = { x: number; y: number } | null;
 
@@ -68,6 +64,8 @@ export type TypeTimeline = {
   onPan?: (direction: "left" | "right", seconds: number) => void;
   onClickBar?: (date: Date) => void;
   onChangeDateRange?: (date: { from: Date; to: Date }) => void;
+  /** Accessible name of the chart canvas. Defaults to "Timeline from … to …". */
+  chartLabel?: string;
 } & TypeFluidContainer;
 
 const Timeline: FC<TypeTimeline> = ({
@@ -78,6 +76,7 @@ const Timeline: FC<TypeTimeline> = ({
   onPan,
   onClickBar,
   onChangeDateRange,
+  chartLabel,
   ...props
 }) => {
   const chartRef = useRef<Chart<"bar", number[], string> | null>(null);
@@ -172,18 +171,30 @@ const Timeline: FC<TypeTimeline> = ({
     },
   };
 
+  // Place the range bars at the edges of the plot area. Runs after every data / range
+  // change and on chart resize (previously only on mount, so the bars got out of place).
+  const syncBarPositions = useCallback((chart?: Chart | null) => {
+    const c = chart ?? chartRef.current;
+    const left = c?.scales?.y?.right;
+    if (!c || left === undefined) return;
+    setStartBarPosition((prev) => (prev?.x === left && prev.y === 30 ? prev : { x: left, y: 30 }));
+    setEndBarPosition((prev) =>
+      prev?.x === c.width && prev.y === 30 ? prev : { x: c.width, y: 30 }
+    );
+  }, []);
+
   const options: any = {
     responsive: true,
     onClick: handleClickBar,
+    onResize: (chart: Chart) => requestAnimationFrame(() => syncBarPositions(chart)),
     scales,
     plugins,
   };
 
   useEffect(() => {
-    if (!chartRef.current?.scales.y.right) return;
-    setStartBarPosition({ x: chartRef.current?.scales.y.right, y: 30 });
-    setEndBarPosition({ x: chartRef.current?.width, y: 30 });
-  }, []);
+    const raf = requestAnimationFrame(() => syncBarPositions());
+    return () => cancelAnimationFrame(raf);
+  }, [data, dateRange.from, dateRange.to, syncBarPositions]);
 
   const handleBarUp = (positionKey: TypeBarPosition, updateKey: "from" | "to") => {
     const scalesX = chartRef?.current?.scales?.x;
@@ -211,6 +222,8 @@ const Timeline: FC<TypeTimeline> = ({
             color="transparent"
             className={styles.pan}
             onClick={() => handlePan("left")}
+            aria-label="Pan left"
+            title="Pan left"
           >
             <Icon name="chevronLeft" size={32} />
           </Button>
@@ -235,7 +248,16 @@ const Timeline: FC<TypeTimeline> = ({
                 onUp={handleStartBarUp}
               />
             )}
-            <Bar ref={chartRef} options={options} data={data} />
+            <Bar
+              ref={chartRef}
+              options={options}
+              data={data}
+              role="img"
+              aria-label={
+                chartLabel ??
+                `Timeline from ${utils.time.formatDateToEnUs(dateRange.from)} to ${utils.time.formatDateToEnUs(dateRange.to)}`
+              }
+            />
             {endBarPosition && (
               <DraggableBar
                 x={endBarPosition.x}
@@ -260,6 +282,8 @@ const Timeline: FC<TypeTimeline> = ({
             color="transparent"
             className={styles.pan}
             onClick={() => handlePan("right")}
+            aria-label="Pan right"
+            title="Pan right"
           >
             <Icon name="chevronRight" size={32} />
           </Button>

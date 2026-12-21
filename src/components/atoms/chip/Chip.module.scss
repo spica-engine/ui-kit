@@ -2,6 +2,7 @@
 
 .chip {
   @include mixins.inputContainer;
+  max-width: 100%;
   color: var(--color-text-primary);
   border-radius: var(--radius-full);
   padding: 6px 6px 6px var(--spacing-9);
@@ -19,6 +20,14 @@
 
   &.noButton {
     padding: var(--spacing-9) var(--spacing-12);
+  }
+
+  .label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .closeButton {

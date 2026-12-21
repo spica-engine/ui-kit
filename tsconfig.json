@@ -29,5 +29,11 @@
     "baseUrl": "src"
   },
   "include": ["src", "declarations.d.ts"],
-  "exclude": ["src/index.tsx", "src/app.ts", "src/setupTests.ts", "**/*.test.ts"]
+  "exclude": [
+    "src/index.tsx",
+    "src/app.ts",
+    "src/setupTests.ts",
+    "**/*.test.ts",
+    "**/*.stories.tsx"
+  ]
 }

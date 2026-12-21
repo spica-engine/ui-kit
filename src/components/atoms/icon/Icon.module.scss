@@ -1,4 +1,5 @@
 .icon {
+  flex-shrink: 0;
   &.xs {
     width: var(--size-icon-xs);
     height: var(--size-icon-xs);

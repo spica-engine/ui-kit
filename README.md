@@ -1,12 +1,12 @@
-# oziko-ui-kit
+# @spica/ui-kit
 
 A reusable React 19 component library that standardizes UI building blocks across Spica-based projects. It ships a broad set of typed components — from layout primitives and form inputs to tables, dashboards, charts and maps — together with a lightweight, CSS-variable-based theming system.
 
-The package is published to npm as [`oziko-ui-kit`](https://www.npmjs.com/package/oziko-ui-kit).
+The package is published to npm as [`@spica/ui-kit`](https://www.npmjs.com/package/@spica/ui-kit).
 
 ## Overview
 
-`oziko-ui-kit` provides a single, consistent component layer so applications don't re-implement common UI concerns. Components are organized following atomic design (atoms → molecules → organisms) and exported from one entry point with full TypeScript types.
+`@spica/ui-kit` provides a single, consistent component layer so applications don't re-implement common UI concerns. Components are organized following atomic design (atoms → molecules → organisms) and exported from one entry point with full TypeScript types.
 
 It is intended for developers building React 19 applications (particularly within the Spica ecosystem) who want ready-made, themeable components including schema-driven inputs, data tables, dashboards, and rich-text/map/chart widgets.
 
@@ -53,9 +53,9 @@ It is intended for developers building React 19 applications (particularly withi
 ### Installation (in your application)
 
 ```bash
-yarn add oziko-ui-kit
+yarn add @spica/ui-kit
 # or
-npm install oziko-ui-kit
+npm install @spica/ui-kit
 ```
 
 `react` and `react-dom` (`^19.0.0`) must already be installed in your project.
@@ -65,7 +65,7 @@ npm install oziko-ui-kit
 Import components from the package root. Component styles are bundled with the package (CSS is extracted to `dist/index.css`), so importing a component brings in the styles it needs.
 
 ```tsx
-import { Button, FlexElement } from "oziko-ui-kit";
+import { Button, FlexElement } from "@spica/ui-kit";
 
 export function Example() {
   return (
@@ -81,7 +81,7 @@ export function Example() {
 `createTheme` resolves a (partial) theme and applies it by setting CSS custom properties on the document root, which the components read. Call it once at application startup:
 
 ```tsx
-import { createTheme } from "oziko-ui-kit";
+import { createTheme } from "@spica/ui-kit";
 
 createTheme({
   palette: {
@@ -116,6 +116,9 @@ yarn start
 | `yarn rollup` | Bundle the distributable library into `build/` (runs `rollup -c`, then strips the `@charset` rule from the extracted CSS). This is what CI runs before publishing. |
 | `yarn test` | Run the CRA/Jest test runner (`react-app-rewired test`). Note: the repository currently contains no test files. |
 | `yarn format` | Format `src/**` with Prettier. |
+| `yarn storybook` | Start Storybook (component docs + playground) on http://localhost:6006. |
+| `yarn build-storybook` | Build the static Storybook into `storybook-static/`. |
+| `yarn test-storybook` | Run every story as a test (render, `play` interactions, axe a11y checks) in headless Chromium via `@storybook/addon-vitest`. Run `npx playwright install chromium` once first. |
 
 ## Project Structure
 

@@ -1,6 +1,7 @@
 import React, { FC, memo, ReactNode } from "react";
 import styles from "./Spinner.module.scss";
 import FlexElement, { TypeFlexElement } from "../flex-element/FlexElement";
+import { cx } from "@utils/cx";
 
 export type TypeSpinner = {
   size?: "small" | "medium" | "large" | "xlarge";
@@ -20,19 +21,30 @@ const Spinner: FC<TypeSpinner & TypeFlexElement> = ({
   spinning = true,
   children,
   contentProps,
+  "aria-label": ariaLabel = "Loading",
   ...props
 }) => {
   return (
     <FlexElement {...props}>
       {spinning && (
         <div
-          className={`${spinnerClassName} ${styles.spinner} ${styles[color]} ${styles[size]} ${styles[speed]} ${children && styles.absolute}`}
+          role="status"
+          aria-label={ariaLabel}
+          className={cx(
+            spinnerClassName,
+            styles.spinner,
+            styles[color],
+            styles[size],
+            styles[speed],
+            !!children && styles.absolute
+          )}
         />
       )}
       {children && (
         <FlexElement
           {...contentProps}
-          className={`${contentProps?.className} ${styles.container} ${spinning && styles.overlay}`}
+          aria-busy={spinning || undefined}
+          className={cx(contentProps?.className, styles.container, spinning && styles.overlay)}
         >
           {children}
         </FlexElement>

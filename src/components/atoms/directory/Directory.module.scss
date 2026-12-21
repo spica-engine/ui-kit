@@ -2,10 +2,40 @@
   cursor: pointer;
 }
 
+// The "…" button (and the popover wrapper around it) keep their size; only the path segments shrink.
+.directory > :has(.moreIcon) {
+  flex-shrink: 0;
+}
+
+.segmentButton.moreIcon {
+  flex-shrink: 0;
+  min-width: max-content;
+}
+
+.segmentButton {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
 .directory {
   font-weight: 600;
+  flex-wrap: wrap;
+  max-width: 100%;
 
   .path {
     cursor: pointer;
+    font-weight: inherit;
   }
 }

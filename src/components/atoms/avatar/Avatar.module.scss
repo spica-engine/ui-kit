@@ -1,0 +1,131 @@
+// Initials colours: a soft tint of a palette tone behind the same tone pulled toward the
+// main text colour, so contrast stays >= 4.5:1 in light and dark themes (as in Badge).
+.c0 {
+  --tone: var(--color-blue);
+}
+.c1 {
+  --tone: var(--color-green);
+}
+.c2 {
+  --tone: var(--color-amber-text);
+}
+.c3 {
+  --tone: var(--color-red);
+}
+.c4 {
+  --tone: var(--color-accent-text);
+}
+.c5 {
+  --tone: var(--color-text-secondary);
+}
+
+.avatar {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  vertical-align: middle;
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  user-select: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+
+  &.xs {
+    --avatar-size: 20px;
+    font-size: var(--font-size-2xs);
+  }
+  &.sm {
+    --avatar-size: 24px;
+    font-size: var(--font-size-xs);
+  }
+  &.md {
+    --avatar-size: 32px;
+    font-size: var(--font-size-base);
+  }
+  &.lg {
+    --avatar-size: 40px;
+    font-size: var(--font-size-lg);
+  }
+
+  &.circle {
+    --avatar-radius: var(--radius-full);
+  }
+  &.rounded {
+    --avatar-radius: var(--radius-md);
+  }
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--avatar-radius);
+  background: var(--color-surface-3);
+  color: var(--color-text-secondary);
+
+  svg {
+    color: inherit !important;
+  }
+}
+
+.tinted {
+  background: color-mix(in srgb, var(--tone) 16%, var(--color-surface));
+  color: color-mix(in srgb, var(--tone) 62%, var(--color-text-primary));
+}
+
+.placeholder {
+  background: var(--color-surface-3);
+  color: var(--color-text-secondary);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.initials {
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.status {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  // A ring in the surface colour separates the dot from the picture.
+  box-shadow: 0 0 0 2px var(--color-surface);
+
+  .rounded & {
+    inset-inline-end: -2px;
+    bottom: -2px;
+  }
+}
+
+.more {
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.02em;
+}
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  // Overlap: each avatar after the first slides under its left neighbour by ~25%.
+  > .avatar + .avatar {
+    margin-inline-start: calc(var(--avatar-size) * -0.25);
+  }
+
+  > .avatar > .face {
+    box-shadow: 0 0 0 2px var(--color-surface);
+  }
+}

@@ -1,5 +1,7 @@
 /* ep-field layout */
 .field {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4); /* 5px */
@@ -8,6 +10,7 @@
 
 /* ep-field-head */
 .fieldHead {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--spacing-4); /* 5px */
@@ -15,6 +18,7 @@
 
 /* ep-field-name */
 .fieldName {
+  min-width: 0;
   font-size: var(--font-size-sm); /* 11px */
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.03em;
@@ -37,11 +41,11 @@
   font-size: var(--font-size-2xs); /* 9px */
   font-weight: var(--font-weight-medium);
   font-family: var(--font-mono);
-  color: var(--color-text-faint);
+  color: var(--color-text-secondary);
   background: var(--color-surface-3);
   padding: 1px var(--spacing-4); /* 1px 5px */
   border-radius: var(--radius-xs); /* 3px */
-  margin-left: var(--spacing-2); /* 3px */
+  margin-inline-start: var(--spacing-2); /* 3px */
 }
 
 /* ep-toggle-row */
@@ -72,7 +76,7 @@
     border-radius: 50%;
     background: #fff;
     top: 2px;
-    left: 2px;
+    inset-inline-start: 2px;
     transition: transform var(--transition-toggle);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   }

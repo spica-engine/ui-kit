@@ -3,7 +3,7 @@
 }
 
 .inputHeader {
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .icon {
@@ -41,7 +41,7 @@
   font-size: var(--font-size-xs); /* 10px */
   font-family: var(--font-mono);
   color: var(--color-text-muted);
-  border-right: var(--border-default);
+  border-inline-end: var(--border-default);
   flex-shrink: 0;
   background: var(--color-surface-2);
 }
@@ -83,7 +83,7 @@
   flex-shrink: 0;
   border: none;
   background: transparent;
-  border-left: var(--border-default);
+  border-inline-start: var(--border-default);
   padding: 0;
 
   &:hover {
@@ -115,7 +115,7 @@
   }
 
   &:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background: var(--color-accent-subtle);
   }
 }

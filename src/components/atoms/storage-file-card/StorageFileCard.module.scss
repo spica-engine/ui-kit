@@ -35,5 +35,8 @@
 
   span {
     @include mixins.textEllipsis(1);
+    // Text's 1rem line-height is shorter than the file name's font size, so the
+    // ellipsis' overflow:hidden would clip descenders (g, p, y).
+    line-height: 1.35;
   }
 }

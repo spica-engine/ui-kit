@@ -1,6 +1,5 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { LexicalEditor } from "lexical/LexicalEditor";
-import { EditorState } from "lexical/LexicalEditorState";
+import type { EditorState, LexicalEditor } from "lexical";
 import React from "react";
 
 function MyOnChangePlugin({

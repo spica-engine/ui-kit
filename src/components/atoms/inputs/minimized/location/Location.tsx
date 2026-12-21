@@ -1,11 +1,11 @@
 import React, { ReactNode, useEffect, useState } from "react";
+import { cx } from "@utils/cx";
 import { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import styles from "./Location.module.scss";
 import Popover from "@atoms/popover/Popover";
 import FluidContainer, { TypeFluidContainer } from "@atoms/fluid-container/FluidContainer";
 import locationIcon from "../../../../../assets/images/location.png";
 import Map, { TypeMapProps } from "@atoms/map/Map";
-import { Input } from "index.export";
 
 type ChildrenProps = Omit<TypeFluidContainer, "prefix" | "root" | "suffix"> & {
   prefix?: TypeFlexElement;
@@ -19,6 +19,8 @@ export type TypeMinimizedLocationInput = {
   containerProps?: TypeFlexElement;
   mapProps?: TypeMapProps;
   icon?: ReactNode;
+  /** Accessible name of the coordinates text field. */
+  inputAriaLabel?: string;
 };
 
 const MinimizedLocationInput = ({
@@ -27,6 +29,7 @@ const MinimizedLocationInput = ({
   icon,
   childrenProps,
   containerProps,
+  inputAriaLabel = "Coordinates (lat, lng)",
   ...props
 }: TypeMinimizedLocationInput) => {
   const DEFAULT_COORDINATES = { lat: 51.505, lng: -0.09 };
@@ -42,40 +45,36 @@ const MinimizedLocationInput = ({
   const formatDisplayValue = () => {
     const coords = mapProps?.coordinates;
     if (coords?.lat === undefined || coords?.lng === undefined) {
-      return "lat , lng";
+      return "";
     }
     return `${coords.lat} , ${coords.lng}`;
   };
 
   const [value, setValue] = useState<string>(formatDisplayValue());
 
+  // Re-sync when the coordinate *values* change (not on every new object identity).
   useEffect(() => {
     setValue(formatDisplayValue());
-  }, [mapProps?.coordinates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapProps?.coordinates?.lat, mapProps?.coordinates?.lng]);
 
+  // onChange only fires on user input — never on mount.
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;
 
     const coordinatePattern = /^-?\d*\.?\d*\s*,\s*-?\d*\.?\d*$/;
-    if (inputValue === "" || coordinatePattern.test(inputValue)) {
-      setValue(inputValue);
-    }
-  };
+    if (inputValue !== "" && !coordinatePattern.test(inputValue)) return;
+    setValue(inputValue);
 
-  useEffect(() => {
-    const coordinates = value.split(",");
+    const coordinates = inputValue.split(",");
     if (coordinates.length === 2) {
       const lat = Number.parseFloat(coordinates[0].trim());
       const lng = Number.parseFloat(coordinates[1].trim());
-
       if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-        mapProps?.onChange?.({
-          lat,
-          lng,
-        });
+        mapProps?.onChange?.({ lat, lng });
       }
     }
-  }, [value]);
+  };
 
   const mapCoordinates = getCoordinates();
   const coordinatesKey = `${mapCoordinates.lat}-${mapCoordinates.lng}`;
@@ -98,10 +97,11 @@ const MinimizedLocationInput = ({
         }}
         root={{
           children: (
-            <Input
+            <input
               value={value}
               onChange={handleChange}
-              dimensionY={"fill"}
+              placeholder="lat , lng"
+              aria-label={inputAriaLabel}
               className={styles.input}
             />
           ),
@@ -109,7 +109,7 @@ const MinimizedLocationInput = ({
           dimensionY: "fill",
           className: childrenProps?.root?.className,
         }}
-        className={`${styles.container} ${childrenProps?.className}`}
+        className={cx(styles.container, childrenProps?.className)}
       />
     </Popover>
   );

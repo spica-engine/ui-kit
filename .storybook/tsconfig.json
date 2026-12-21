@@ -1,0 +1,15 @@
+{
+  // Type-checks stories + Storybook config (excluded from the library build in ../tsconfig.json).
+  // Usage: npx tsc -p .storybook --noEmit
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../src",
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "declaration": true,
+    "moduleResolution": "bundler",
+    "types": []
+  },
+  "include": ["../src", "../declarations.d.ts", "./*.ts", "./*.tsx"],
+  "exclude": ["../src/index.tsx", "../src/setupTests.ts"]
+}
