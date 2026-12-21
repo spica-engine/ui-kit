@@ -10,7 +10,7 @@
     "access": "public"
   },
   "private": false,
-  "main": "dist/index.cjs.js",
+  "main": "dist/index.mjs",
   "module": "dist/index.mjs",
   "types": "dist/index.export.d.ts",
   "files": [
