@@ -20,14 +20,6 @@ const meta = {
     placeholder: { control: "text" },
     textAreaProps: { control: "object", description: "Forwarded to the native <textarea> (rows, disabled, …)" },
   },
-  parameters: {
-    a11y: {
-      // KNOWN BUG: field header/description use --color-text-muted (#9ca3af) and the type badge
-      // --color-text-faint (#c5cad4) -> axe color-contrast (2.2:1 / 1.4:1). Rule disabled here so
-      // other a11y rules still gate the tests; see the bug report.
-      config: { rules: [{ id: "color-contrast", enabled: false }] },
-    },
-  },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -52,6 +44,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const textarea = within(canvasElement).getByPlaceholderText("Enter Bio");
+    // Title is a <label> tied to the textarea; no debug type badge.
+    await expect(within(canvasElement).getByRole("textbox", { name: "Bio" })).toBe(textarea);
+    await expect(within(canvasElement).queryByText("textarea")).toBeNull();
     await userEvent.type(textarea, "line one{enter}line two");
     await expect(textarea).toHaveValue("line one\nline two");
     await waitFor(() => expect(args.onChange).toHaveBeenCalled());

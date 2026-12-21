@@ -18,15 +18,6 @@ const meta = {
     value: { control: "object" },
     description: { control: "text" },
   },
-  parameters: {
-    a11y: {
-      // KNOWN BUG (molecules/select/Select.tsx multi trigger): the search <input> has no
-      // label/placeholder once a value exists (axe "label"), and the chevron/clear <button>s and
-      // Chip delete buttons are icon-only with no accessible name (axe "button-name").
-      // Field label text also fails color-contrast.
-      test: "todo",
-    },
-  },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -56,6 +47,9 @@ export const Default: Story = {
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["vue"]));
     await userEvent.click(await screen.findByText("svelte"));
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["vue", "svelte"]));
+    // Chips have named remove buttons.
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Remove vue" }));
+    await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["svelte"]));
   },
 };
 

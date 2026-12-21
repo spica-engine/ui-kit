@@ -101,6 +101,16 @@
   @include inputContainer;
   color: var(--color-text-primary);
   border-radius: 0;
+  // Minimized inputs are single-line cells: long values end in an ellipsis instead of
+  // wrapping out of the row. (No overflow: hidden here, it would clip the focus rings.)
+  white-space: nowrap;
+  overflow-wrap: normal;
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 @mixin modalContentContainer {
@@ -120,4 +130,22 @@
   &::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Opera*/
   }
+}
+
+// Visually hidden but still focusable / in the accessibility tree.
+@mixin srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@mixin focusRing {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

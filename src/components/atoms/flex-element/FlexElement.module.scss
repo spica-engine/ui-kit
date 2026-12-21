@@ -1,5 +1,7 @@
 .flexElement {
   display: flex;
+  // Long words (ids, URLs) break instead of pushing the layout wider.
+  overflow-wrap: anywhere;
 
   &.horizontal {
     flex-direction: row;
@@ -68,6 +70,7 @@
 
   &.dimensionXhug {
     width: max-content;
+    max-width: 100%;
   }
 
   &.dimensionYfill {
@@ -77,4 +80,12 @@
   &.dimensionYhug {
     height: max-content;
   }
+}
+
+// Flex items default to min-width: auto, which stops them shrinking below their content;
+// long text then pushes the element out of its container. Form fields keep the default
+// (several size themselves with flex-basis 0 and rely on it). :where() keeps this at zero
+// specificity, so a component's own min-width always wins.
+:where(.flexElement:not(input, textarea, select)) {
+  min-width: 0;
 }

@@ -36,8 +36,12 @@ export const Default: Story = {
     await waitFor(() => expect(args.onChange).toHaveBeenCalled());
     const lastEvent = (args.onChange as ReturnType<typeof fn>).mock.lastCall?.[0];
     await expect(lastEvent.target.value).toBe("hello");
-    // KNOWN BUG: onChange receives a shallow copy of the event — `target` is `{ ...event.target, value }`,
-    // so target.name / target.id are undefined and preventDefault/stopPropagation are missing.
+    // onChange receives the real React change event (Formik's handleChange needs target.name).
+    await expect(lastEvent.target).toBe(input);
+    await expect(lastEvent.target.name).toBe("demo");
+    await expect(typeof lastEvent.preventDefault).toBe("function");
+    // Without debounceDelay onChange is synchronous: one call per keystroke.
+    await expect(args.onChange).toHaveBeenCalledTimes(5);
   },
 };
 
@@ -85,17 +89,26 @@ export const Controlled: Story = {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByRole("textbox"), "spica", { delay: 50 });
     await waitFor(() => expect(canvas.getByTestId("echo")).toHaveTextContent("Value: spica"));
+    await expect(canvas.getByRole("textbox")).toHaveValue("spica");
   },
 };
 
-/**
- * KNOWN BUG: in controlled mode, fast typing drops characters ("spica" -> "sia").
- * onChange is always deferred through setTimeout (useDebounce, even with delay 0) and the
- * `useEffect(() => setLocalValue(value), [value])` then overwrites newer keystrokes with the
- * stale parent value. Excluded from the test run (`!test`) until the component is fixed.
- */
+/** Controlled + debounced: fast typing is kept locally and flushed once to the parent. */
+export const ControlledDebouncedFastTyping: Story = {
+  args: { debounceDelay: 100 },
+  render: ControlledRender,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole("textbox"), "spica engine");
+    await waitFor(() =>
+      expect(canvas.getByTestId("echo")).toHaveTextContent("Value: spica engine")
+    );
+    await expect(canvas.getByRole("textbox")).toHaveValue("spica engine");
+  },
+};
+
+/** Controlled usage with fast typing: no keystrokes are lost. */
 export const ControlledFastTyping: Story = {
-  tags: ["!test"],
   render: ControlledRender,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

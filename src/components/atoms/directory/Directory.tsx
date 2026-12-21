@@ -17,7 +17,7 @@ const Directory: FC<TypeDirectory> = ({ directory, onChangeDirectory }) => {
   const hiddenPaths = directory.slice(0, -2);
 
   return (
-    <FlexElement gap={20} className={styles.directory}>
+    <FlexElement gap={20} className={styles.directory} role="navigation" aria-label="Directory">
       {hasMoreThanTwo && (
         <Popover
           content={
@@ -30,7 +30,14 @@ const Directory: FC<TypeDirectory> = ({ directory, onChangeDirectory }) => {
           placement="bottomEnd"
           trigger="click"
         >
-          <Icon name="dotsHorizontal" className={styles.moreIcon} />
+          <button
+            type="button"
+            className={`${styles.segmentButton} ${styles.moreIcon}`}
+            aria-label="Show parent folders"
+            aria-haspopup="true"
+          >
+            <Icon name="dotsHorizontal" />
+          </button>
         </Popover>
       )}
 
@@ -40,13 +47,16 @@ const Directory: FC<TypeDirectory> = ({ directory, onChangeDirectory }) => {
         return (
           <Fragment key={el}>
             {(hasMoreThanTwo || index !== 0) && <Icon name="chevronRight" />}
-            <Text
-              size="large"
-              className={styles.path}
+            <button
+              type="button"
+              className={styles.segmentButton}
+              aria-current={index === visiblePaths.length - 1 ? "location" : undefined}
               onClick={() => onChangeDirectory?.(originalIndex)}
             >
-              {el}
-            </Text>
+              <Text size="large" className={styles.path}>
+                {el}
+              </Text>
+            </button>
           </Fragment>
         );
       })}

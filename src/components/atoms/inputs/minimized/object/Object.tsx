@@ -2,6 +2,7 @@ import Popover, { TypePopover } from "@atoms/popover/Popover";
 import React, { FC, useMemo } from "react";
 import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import Text from "@atoms/text/Text";
+import { cx } from "@utils/cx";
 import styles from "./Object.module.scss";
 import ObjectInput from "../../normal/object/ObjectInput";
 import { TypeProperties, TypeRepresenterValue } from "@custom-hooks/useInputRepresenter";
@@ -63,7 +64,7 @@ const MinimizedObjectInput: FC<TypeMinimizedObjectInput> = ({
         alignment="leftCenter"
         dimensionY={36}
         {...props}
-        className={`${props.className} ${styles.inputMinimized}`}
+        className={cx(props.className, styles.inputMinimized)}
       >
         <Text className={styles.value}>{JSON.stringify(orderedValue)}</Text>
       </FlexElement>

@@ -31,15 +31,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // KNOWN BUG: role="checkbox" span has no accessible name and no prop to provide one (aria-toggle-field-name / label).
-  parameters: { a11y: { test: "todo" } },
+  args: { "aria-label": "Active" },
   play: async ({ canvasElement, args }) => {
-    const box = within(canvasElement).getByRole("checkbox");
+    // The name carries the visible value too, so speech users can say what they see.
+    const box = within(canvasElement).getByRole("checkbox", { name: "Active: false" });
     await expect(box).toHaveAttribute("aria-checked", "false");
     await userEvent.click(box);
     await expect(args.onChange).toHaveBeenCalledWith(true);
     await expect(box).toHaveAttribute("aria-checked", "true");
     await expect(box).toHaveTextContent("true");
+    await expect(box).toHaveAccessibleName("Active: true");
     // keyboard toggle
     box.focus();
     await userEvent.keyboard(" ");
@@ -49,16 +50,25 @@ export const Default: Story = {
 
 export const Checked: Story = {
   args: { checked: true },
-  parameters: { a11y: { test: "todo" } },
 };
 
 export const Disabled: Story = {
   args: { disabled: true },
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement, args }) => {
     const box = within(canvasElement).getByRole("checkbox");
     await expect(box).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(box);
     await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
+/** Without onChange it is a read-only display: plain text, not a focusable checkbox. */
+export const ReadOnly: Story = {
+  args: { checked: true },
+  render: (args) => <BooleanMinimizedInput checked={args.checked} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("checkbox")).toBeNull();
+    await expect(canvas.getByText("true")).not.toHaveAttribute("tabindex");
   },
 };

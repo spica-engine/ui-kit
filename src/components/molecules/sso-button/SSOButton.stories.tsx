@@ -31,6 +31,20 @@ export const Default: Story = {
   },
 };
 
+/** Exposed as a button: Tab focuses it, Enter/Space activate it. */
+export const Keyboard: Story = {
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", { name: "Continue with Google" });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard(" ");
+    await expect(args.onClick).toHaveBeenCalledTimes(2);
+  },
+};
+
 export const Providers: Story = {
   render: (args) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

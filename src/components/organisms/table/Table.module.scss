@@ -79,6 +79,9 @@
 }
 
 .thResizer {
+  &:focus-visible {
+    opacity: 1;
+  }
   position: absolute;
   right: 0;
   top: 0;
@@ -188,6 +191,7 @@ thead .stickyCell {
 /* ── Empty state ──────────────────────────────────────────────────────────── */
 .emptyState {
   flex: 1;
+  overflow-wrap: anywhere;
   min-height: 300px;
   display: flex;
   flex-direction: column;
@@ -208,6 +212,7 @@ thead .stickyCell {
 }
 
 .emptyGhostRow {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -223,7 +228,9 @@ thead .stickyCell {
   height: 8px;
   border-radius: 4px;
   background: var(--color-border-mid);
-  flex-shrink: 0;
+  // Decorative bars shrink with a narrow table instead of spilling out of the row.
+  flex-shrink: 1;
+  min-width: 8px;
 }
 
 .emptyGhostDot {

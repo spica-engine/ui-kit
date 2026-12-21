@@ -17,8 +17,6 @@ const meta = {
     placeholder: { control: "text" },
     datePickerClassName: { control: "text" },
   },
-  // KNOWN BUG: the clear (×) button is icon-only without aria-label (axe "button-name").
-  parameters: { a11y: { test: "todo" } },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -46,20 +44,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const input = within(canvasElement).getByPlaceholderText("Select date");
-    await expect(input).toHaveValue("2026-01-15");
-    await userEvent.click(input);
-    const cell = await waitFor(() => {
-      const el = document.querySelector('.ant-picker-dropdown td[title="2026-01-20"]');
-      if (!el) throw new Error("calendar not open");
-      return el as HTMLElement;
-    });
-    await userEvent.click(cell);
+    await expect(within(canvasElement).getByText("2026-01-15")).toBeInTheDocument();
+    await userEvent.click(within(canvasElement).getByText("2026-01-15"));
+    const dialog = await waitFor(() => screen.getByRole("dialog"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tuesday, January 20, 2026" }));
     await waitFor(() => expect(args.onChange).toHaveBeenCalled());
     const date = (args.onChange as ReturnType<typeof fn>).mock.calls[0][0] as Date;
     await expect(date).toBeInstanceOf(Date);
     await expect(date.getDate()).toBe(20);
-    await expect(screen.getByPlaceholderText("Select date")).toHaveValue("2026-01-20");
+    await expect(within(canvasElement).getByText("2026-01-20")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
 };
 
@@ -67,8 +61,8 @@ export const Empty: Story = { args: { value: null } };
 
 export const Clear: Story = {
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole("button"));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Clear date" }));
     await expect(args.onClear).toHaveBeenCalledTimes(1);
-    await expect(within(canvasElement).getByPlaceholderText("Select date")).toHaveValue("");
+    await expect(within(canvasElement).getByText("Select date")).toBeInTheDocument();
   },
 };

@@ -1,0 +1,132 @@
+@use "styles/mixins";
+
+.group {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-sans);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--spacing-7);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  @include mixins.srOnly;
+}
+
+.options {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+
+  &.vertical {
+    flex-direction: column;
+    gap: var(--spacing-9);
+  }
+
+  &.horizontal {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: var(--spacing-14);
+    row-gap: var(--spacing-9);
+  }
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-7);
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.optionDisabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.input {
+  @include mixins.srOnly;
+}
+
+.circle {
+  position: relative;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  // Centre the circle on the first line of the label.
+  margin-top: 1px;
+  border: 1.5px solid var(--color-text-faint);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  transition:
+    border-color var(--transition-border),
+    background-color var(--transition-border);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: inherit;
+    background: var(--color-on-accent);
+    transform: scale(0);
+    transition: transform var(--transition-toggle);
+  }
+}
+
+// Unselected ring uses a text tone so it keeps 3:1 against the surface.
+.option:hover .input:not(:disabled) + .circle {
+  border-color: var(--color-text-primary);
+}
+
+.input:checked + .circle {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+
+  &::after {
+    transform: scale(1);
+  }
+}
+
+.input:focus-visible + .circle {
+  @include mixins.focusRing;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--font-size-md);
+  line-height: 18px;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: var(--font-size-base);
+  line-height: 16px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circle,
+  .circle::after {
+    transition: none;
+  }
+}

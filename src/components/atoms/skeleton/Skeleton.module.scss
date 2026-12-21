@@ -1,0 +1,42 @@
+.block {
+  display: block;
+  flex-shrink: 0;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(var(--color-surface-rgb), 0.55) 50%,
+      transparent 100%
+    )
+    var(--color-surface-3);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.circle {
+  border-radius: var(--radius-full);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  max-width: 100%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

@@ -23,8 +23,6 @@ const meta = {
     options: { control: "object" },
     plugins: { control: false },
   },
-  // KNOWN BUG: the rendered <canvas> has no role/aria-label and the component offers no prop
-  // to set one, so charts are invisible to screen readers (no axe rule fires on bare canvas).
 } satisfies Meta<typeof ChartComponent>;
 
 export default meta;
@@ -34,6 +32,17 @@ export const Line: Story = {
   play: async ({ canvasElement }) => {
     const canvas = canvasElement.querySelector("canvas")!;
     await waitFor(() => expect(canvas.width).toBeGreaterThan(0));
+    // Exposed as an image named after its datasets (or `aria-label`).
+    await expect(canvas).toHaveAttribute("role", "img");
+    await expect(canvas).toHaveAccessibleName("line chart: Requests");
+  },
+};
+
+export const WithAriaLabel: Story = {
+  args: { "aria-label": "Requests per day", description: "Requests peak on Tuesday." },
+  play: async ({ canvasElement }) => {
+    const canvas = canvasElement.querySelector("canvas")!;
+    await expect(canvas).toHaveAccessibleName("Requests per day");
   },
 };
 

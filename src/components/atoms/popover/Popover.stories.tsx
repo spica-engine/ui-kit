@@ -69,6 +69,32 @@ export const Default: Story = {
   },
 };
 
+/** A non-focusable trigger (plain text) becomes a keyboard-operable button. */
+export const TextTrigger: Story = {
+  args: { children: <span>More info</span> },
+  play: async ({ canvasElement, args }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "More info" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(await screen.findByText("Popover content")).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Popover content")).not.toBeInTheDocument());
+    await expect(args.onClose).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Clicking inside the popover content is not an outside click. */
+export const ClickInsideContent: Story = {
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Toggle popover" }));
+    await userEvent.click(await screen.findByText("Popover content"));
+    await expect(screen.getByText("Popover content")).toBeVisible();
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
 export const HoverTrigger: Story = {
   args: { trigger: "hover", children: <Button>Hover me</Button> },
   play: async ({ canvasElement }) => {

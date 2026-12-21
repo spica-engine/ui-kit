@@ -7,7 +7,7 @@ const meta = {
   component: NavigatorItem,
   args: {
     label: "Users",
-    prefixIcon: "bucket",
+    prefixIcon: "folder",
     isActive: false,
     onClick: fn(),
   },
@@ -32,6 +32,23 @@ export const Default: Story = {
 
 export const Active: Story = {
   args: { isActive: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("button", { name: "Users" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+  },
+};
+
+/** The item is reachable with Tab and activated with Enter. */
+export const Keyboard: Story = {
+  play: async ({ canvasElement, args }) => {
+    const item = within(canvasElement).getByRole("button", { name: "Users" });
+    await userEvent.tab();
+    await expect(item).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
 };
 
 export const WithoutIcon: Story = {
@@ -44,20 +61,16 @@ const onMore = fn();
 export const WithSuffixActions: Story = {
   args: {
     suffixIcons: [
-      { name: "pencil", onClick: onEdit },
+      { name: "pencil", onClick: onEdit, ariaLabel: "Edit" },
       { name: "dotsVertical", onClick: onMore },
     ],
   },
-  parameters: {
-    // KNOWN BUG: suffix icon buttons render <button> with only an <svg>, no accessible name (axe button-name).
-    a11y: { test: "todo" },
-  },
   play: async ({ canvasElement }) => {
-    const buttons = within(canvasElement).getAllByRole("button");
-    await expect(buttons).toHaveLength(2);
-    await userEvent.click(buttons[0]);
+    const canvas = within(canvasElement);
+    // Icon-only buttons are named (explicit ariaLabel or humanised icon name).
+    await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
     await expect(onEdit).toHaveBeenCalledTimes(1);
-    await userEvent.click(buttons[1]);
+    await userEvent.click(canvas.getByRole("button", { name: "Dots Vertical" }));
     await expect(onMore).toHaveBeenCalledTimes(1);
   },
 };

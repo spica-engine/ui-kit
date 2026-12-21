@@ -16,8 +16,6 @@ const meta = {
     mapProps: { control: "object" },
     contentProps: { control: "object" },
   },
-  // KNOWN BUG: the coordinates <input> has no accessible name (axe "label"); no prop to set one.
-  parameters: { a11y: { test: "todo" } },
   decorators: [(Story) => <div style={{ width: 280 }}><Story /></div>],
 } satisfies Meta<typeof LocationMinimizedInput>;
 
@@ -25,15 +23,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("textbox")).toHaveValue("41.0082 , 28.9784");
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      within(canvasElement).getByRole("textbox", { name: "Coordinates (lat, lng)" })
+    ).toHaveValue("41.0082 , 28.9784");
+    // No spurious onChange on mount.
+    await expect(args.mapProps!.onChange).not.toHaveBeenCalled();
   },
 };
 
 export const Empty: Story = {
   args: { mapProps: { onChange: fn() } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("textbox")).toHaveValue("lat , lng");
+    const input = within(canvasElement).getByRole("textbox");
+    // "lat , lng" is a placeholder, not a value.
+    await expect(input).toHaveValue("");
+    await expect(input).toHaveAttribute("placeholder", "lat , lng");
   },
 };
 
@@ -44,12 +49,11 @@ export const TypeCoordinates: Story = {
     await waitFor(() =>
       expect(args.mapProps!.onChange).toHaveBeenLastCalledWith({ lat: 10.5, lng: 20.25 })
     );
-    // Non-coordinate text is rejected: onChange is not called again.
-    // KNOWN BUG: the text is still *displayed*, because the inner <Input> keeps its own local
-    // state, so the component's pattern check never constrains what the user sees.
+    // Non-coordinate text is rejected: onChange is not called again and the text is not shown.
     const calls = (args.mapProps!.onChange as ReturnType<typeof fn>).mock.calls.length;
     fireEvent.change(input, { target: { value: "abc" } });
     await expect(args.mapProps!.onChange).toHaveBeenCalledTimes(calls);
+    await expect(input).toHaveValue("10.5, 20.25");
   },
 };
 

@@ -2,6 +2,9 @@
 
 @mixin button-base {
   cursor: pointer;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   line-height: var(--font-size-lg);
   outline: none;
   border: none;
@@ -22,6 +25,14 @@
 }
 .buttonContent{
   gap: var(--spacing-6);
+  max-width: 100%;
+}
+.label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 @mixin button-color(
   $bg-color,
@@ -93,22 +104,24 @@
         var(--color-accent-hover)
       );
     }
+    // Solid fills use the "-solid" shades: in dark mode the plain red/green are light
+    // text colors, and white text on them is unreadable.
     &.cDanger {
       @include button-color(
-        var(--color-red),
-        var(--color-red),
+        var(--color-red-solid),
+        var(--color-red-solid),
         var(--color-on-accent),
-        var(--color-red-light),
-        var(--color-red-light)
+        var(--color-red-solid-hover),
+        var(--color-red-solid-hover)
       );
     }
     &.cSuccess {
       @include button-color(
-        var(--color-green),
-        var(--color-green),
+        var(--color-green-solid),
+        var(--color-green-solid),
         var(--color-on-accent),
-        var(--color-green-light),
-        var(--color-green-light)
+        var(--color-green-solid-hover),
+        var(--color-green-solid-hover)
       );
     }
     &.cDefault {
@@ -144,7 +157,7 @@
       @include button-color(
         transparent,
         var(--color-accent),
-        var(--color-accent),
+        var(--color-accent-text),
         null,
         var(--color-accent-hover),
         var(--color-accent-hover)
@@ -196,7 +209,7 @@
       @include button-color(
         transparent,
         var(--color-accent),
-        var(--color-accent),
+        var(--color-accent-text),
         null,
         var(--color-accent-hover),
         var(--color-accent-hover)
@@ -248,7 +261,7 @@
       @include button-color(
         rgba(var(--color-accent-rgb), 0.1),
         var(--color-accent),
-        var(--color-accent),
+        var(--color-accent-text),
         rgba(var(--color-accent-rgb), 0.3)
       );
     }
@@ -293,7 +306,7 @@
       @include button-color(
         transparent,
         transparent,
-        var(--color-accent),
+        var(--color-accent-text),
         rgba(var(--color-accent-rgb), 0.1)
       );
     }
@@ -335,7 +348,7 @@
     border: none;
     background-color: transparent;
     &.cPrimary {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       &:hover {
         color: var(--color-accent-hover);
       }
@@ -355,13 +368,13 @@
     &.cDefault {
       color: var(--color-text-primary);
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
     &.cSoft {
       color: var(--color-text-primary);
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }
@@ -370,7 +383,7 @@
     border: none;
     background-color: transparent;
     &.cPrimary {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       &:hover {
         color: var(--color-accent-hover);
       }
@@ -390,13 +403,13 @@
     &.cDefault {
       color: var(--color-text-muted);
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
     &.cSoft {
       color: var(--color-text-muted);
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }

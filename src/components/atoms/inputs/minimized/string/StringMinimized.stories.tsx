@@ -4,8 +4,8 @@ import StringMinimizedInput from "./StringMinimized";
 
 /**
  * Read-only display of a string value used in table cells.
- * Note: despite the `onClear`, `options`, `inputProps` and `enumOnChange` props in its type,
- * the component only renders `value`.
+ * The `onClear`, `options`, `inputProps` and `enumOnChange` props are accepted for API
+ * compatibility but not rendered (and never leak onto the DOM).
  */
 const meta = {
   title: "Atoms/Inputs/Minimized/StringMinimizedInput",
@@ -26,6 +26,17 @@ export const Default: Story = {
 };
 
 export const Empty: Story = { args: { value: "" } };
+
+/** Typed-but-unused props do not fall through to the DOM element. */
+export const NoPropLeak: Story = {
+  args: { inputProps: { placeholder: "x" }, options: [{ label: "a", value: "a" }], onClear: () => {} },
+  play: async ({ canvasElement }) => {
+    const el = within(canvasElement).getByText("Hello world").closest("div")!.parentElement!;
+    await expect(el.getAttribute("inputprops")).toBeNull();
+    await expect(el.getAttribute("options")).toBeNull();
+    await expect(canvasElement.innerHTML).not.toContain("[object Object]");
+  },
+};
 
 export const LongValue: Story = {
   args: {

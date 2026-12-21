@@ -1,0 +1,212 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.labelText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.required {
+  color: var(--color-red);
+  flex-shrink: 0;
+}
+
+.suffix {
+  flex-shrink: 0;
+  max-width: 50%;
+  min-width: 0;
+  overflow: hidden;
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.control {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.description {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-red);
+  line-height: 1.4;
+}
+
+.errorIcon {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+// Only the control is dimmed: the help text must stay readable (contrast).
+.disabled .control {
+  opacity: var(--opacity-disabled);
+}
+
+// Native controls get the kit's look, so a plain <input> works inside a Field.
+.control > :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--font-size-base-plus);
+  color: var(--color-text-primary);
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+}
+
+// ── Stacked: label above the control ────────────────────────────────────────
+.stacked {
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    min-width: 0;
+  }
+
+  .label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.03em;
+  }
+
+  .control > :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), textarea, select) {
+    padding: var(--spacing-6) var(--spacing-9);
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    outline: none;
+    transition: border-color var(--transition-border);
+
+    &:focus {
+      border-color: var(--color-accent);
+    }
+  }
+
+  &.invalid .control > :is(input, textarea, select) {
+    border-color: var(--color-red);
+  }
+}
+
+// ── Inline: [icon label │ value] in one row; the line grows on focus ───────
+.inline {
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-9);
+    min-height: var(--size-row-h);
+    padding: 0 var(--spacing-9);
+    box-sizing: border-box;
+    background: var(--color-surface-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    transition: border-color var(--transition-border);
+  }
+
+  .labelColumn {
+    flex-shrink: 0;
+    max-width: 45%;
+    min-width: 0;
+    display: flex;
+  }
+
+  .label {
+    font-size: var(--font-size-lg);
+    color: var(--color-text-primary);
+    transition: color var(--transition-base);
+  }
+
+  .divider {
+    flex-shrink: 0;
+    align-self: center;
+    width: 1px;
+    height: 0;
+    background: var(--color-accent);
+    transition: height var(--transition-base);
+  }
+
+  .control {
+    flex: 1;
+    align-self: stretch;
+  }
+
+  .control > :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), textarea, select) {
+    padding: var(--spacing-7) 0;
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+
+  .description,
+  .error {
+    padding: 0 var(--spacing-12);
+  }
+
+  // Focused (or holding a value): the line grows to full height and the label turns accent.
+  &:focus-within,
+  &[data-focused] {
+    .row {
+      border-color: var(--color-accent);
+    }
+
+    .label,
+    .icon {
+      color: var(--color-accent-text);
+    }
+  }
+
+  &:focus-within,
+  &[data-focused],
+  &[data-filled] {
+    .divider {
+      height: 16px;
+    }
+  }
+
+  &.invalid .row {
+    border-color: var(--color-red);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .divider,
+  .row,
+  .label {
+    transition: none !important;
+  }
+}

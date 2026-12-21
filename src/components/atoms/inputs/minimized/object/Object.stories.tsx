@@ -58,9 +58,6 @@ export const Empty: Story = {
 };
 
 export const EditInPopover: Story = {
-  // KNOWN BUG: the ObjectInput editor inside the popover fails axe "color-contrast"
-  // (field-type label #c5cad4 on #eeeeee = 1.41:1, type badges 2.2–3.1:1, field name 2.53:1).
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByText('{"name":"Ada","age":36}'));
     const popover = await waitFor(() => {
@@ -68,7 +65,7 @@ export const EditInPopover: Story = {
       if (!el) throw new Error("popover not open");
       return el as HTMLElement;
     });
-    const [nameInput] = within(popover).getAllByRole("textbox");
+    const nameInput = within(popover).getByRole("textbox", { name: "Name" });
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, "Grace");
     await waitFor(() =>

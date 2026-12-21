@@ -20,14 +20,6 @@ const meta = {
     iconName: { control: "text" },
     onChange: { description: "Called with the new string value" },
   },
-  parameters: {
-    a11y: {
-      // KNOWN BUG: field header/description use --color-text-muted (#9ca3af) and the type badge
-      // --color-text-faint (#c5cad4) -> axe color-contrast (2.2:1 / 1.4:1). Rule disabled here so
-      // other a11y rules still gate the tests; see the bug report.
-      config: { rules: [{ id: "color-contrast", enabled: false }] },
-    },
-  },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -52,12 +44,11 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const input = within(canvasElement).getByPlaceholderText("Enter Name");
-    // Type one character at a time and let the (setTimeout-based) onChange settle in between;
-    // see RapidTypingKnownBug below for what happens when typing fast.
-    for (const [i, ch] of [..."hello"].entries()) {
-      await userEvent.type(input, ch);
-      await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith("hello".slice(0, i + 1)));
-    }
+    // The visible label is tied to the input; no debug type badge is rendered.
+    await expect(within(canvasElement).getByRole("textbox", { name: "Name" })).toBe(input);
+    await expect(within(canvasElement).queryByText("string")).toBeNull();
+    await userEvent.type(input, "hello");
+    await expect(args.onChange).toHaveBeenLastCalledWith("hello");
     await expect(input).toHaveValue("hello");
   },
 };
@@ -71,6 +62,18 @@ export const Populated: Story = {
 
 export const WithDescription: Story = {
   args: { description: "Your display name, visible to other users." },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription(
+      "Your display name, visible to other users."
+    );
+  },
+};
+
+export const WithTypeBadge: Story = {
+  args: { showTypeBadge: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("string")).toBeInTheDocument();
+  },
 };
 
 export const WithOptions: Story = {
@@ -86,17 +89,36 @@ export const WithoutLabel: Story = {
   args: { label: undefined, inputProps: { "aria-label": "Name", placeholder: "Type…" } },
 };
 
-/**
- * KNOWN BUG (atoms/input/Input.tsx): the inner Input fires onChange through a setTimeout
- * "debounce" and re-syncs its local state from the `value` prop, so in a controlled setup
- * fast typing drops characters (typing "hello" yields "hlo"). Excluded from the test run
- * (`!test`) but kept so the failure is visible in the Interactions panel.
- */
-export const RapidTypingKnownBug: Story = {
-  tags: ["!test"],
+/** Controlled + fast typing: no characters are dropped. */
+export const RapidTyping: Story = {
   play: async ({ canvasElement }) => {
     const input = within(canvasElement).getByPlaceholderText("Enter Name");
     await userEvent.type(input, "hello");
     await waitFor(() => expect(input).toHaveValue("hello"));
+  },
+};
+
+/** The two states: empty (label only, no border) and filled (border, divider, value). */
+export const EmptyAndFilled: Story = {
+  render: () => {
+    const [empty, setEmpty] = useState("");
+    const [filled, setFilled] = useState("Spica");
+    return (
+      <div style={{ width: 400, display: "flex", flexDirection: "column", gap: 8 }}>
+        <StringInput label="Name" value={empty} onChange={setEmpty} />
+        <StringInput label="Title" value={filled} onChange={setFilled} />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    const row = name.closest("[data-input-row]")!;
+    await expect(row).not.toHaveAttribute("data-filled");
+    await expect(canvas.getByRole("textbox", { name: "Title" }).closest("[data-input-row]")).toHaveAttribute(
+      "data-filled"
+    );
+    await userEvent.type(name, "a");
+    await expect(row).toHaveAttribute("data-filled");
   },
 };

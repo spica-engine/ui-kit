@@ -1,4 +1,13 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, FC } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  FC,
+} from "react";
 import {
   NotificationProviderProps,
   NotificationContextValue,
@@ -9,6 +18,7 @@ import {
 import NotificationContainer from "./NotificationContainer";
 import Portal from "../../atoms/portal/Portal";
 import styles from "./Notification.module.scss";
+import { getNotificationKind, nodeToText } from "./notificationUtils";
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
@@ -35,6 +45,29 @@ const NotificationProvider: FC<NotificationProviderProps> = ({
 }) => {
   const [notifications, setNotifications] = useState<NotificationInstance[]>([]);
 
+  // A single pair of persistent live regions announces every toast (instead of each toast
+  // being its own live region, which screen readers announce unreliably / repeatedly).
+  const [announcement, setAnnouncement] = useState({ polite: "", assertive: "" });
+  const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+  }, []);
+
+  const announce = useCallback((config: NotificationConfig) => {
+    const kind = getNotificationKind(config.icon);
+    const label = kind === "default" ? "Notification" : kind[0].toUpperCase() + kind.slice(1);
+    const message = nodeToText(config.message);
+    const description = nodeToText(config.description);
+    const text = [`${label}: ${message}`, description].filter(Boolean).join(". ");
+    const channel = kind === "error" ? "assertive" : "polite";
+    // Clear first so repeating the same message is announced again.
+    setAnnouncement({ polite: "", assertive: "" });
+    if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    announceTimerRef.current = setTimeout(() => {
+      setAnnouncement({ polite: "", assertive: "", [channel]: text });
+    }, 50);
+  }, []);
+
   const addNotification = useCallback(
     (config: NotificationConfig, instanceId: string) => {
       const placement = config.placement || "topRight";
@@ -52,6 +85,7 @@ const NotificationProvider: FC<NotificationProviderProps> = ({
         instanceId,
         createdAt: Date.now(),
       };
+      announce(newNotification.config);
 
       setNotifications((prev) => {
         if (config.key) {
@@ -90,7 +124,7 @@ const NotificationProvider: FC<NotificationProviderProps> = ({
         return updated;
       });
     },
-    [maxCount, placementDefaults]
+    [maxCount, placementDefaults, announce]
   );
 
   const removeNotification = useCallback((id: string, instanceId: string) => {
@@ -175,6 +209,12 @@ const NotificationProvider: FC<NotificationProviderProps> = ({
   return (
     <NotificationContext.Provider value={contextValue}>
       {children}
+      <div className={styles.liveRegion} role="status" aria-live="polite" aria-atomic="true">
+        {announcement.polite}
+      </div>
+      <div className={styles.liveRegion} role="alert" aria-live="assertive" aria-atomic="true">
+        {announcement.assertive}
+      </div>
       {placements.map((placement) => {
         const placementNotifications = notificationsByPlacement[placement] || [];
 

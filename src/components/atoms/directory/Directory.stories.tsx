@@ -33,10 +33,26 @@ export const Collapsed: Story = {
     await expect(canvas.getByText("photos")).toBeInTheDocument();
     await userEvent.click(canvas.getByText("photos"));
     await expect(args.onChangeDirectory).toHaveBeenLastCalledWith(4);
-    // KNOWN BUG: the "…" trigger is an <svg> with no role/tabindex/label — not keyboard reachable.
-    const more = canvasElement.querySelector("svg") as SVGElement;
-    await userEvent.click(more);
+    // The "…" trigger is a named button, reachable and operable with the keyboard.
+    const more = canvas.getByRole("button", { name: "Show parent folders" });
+    more.focus();
+    await userEvent.keyboard("{Enter}");
     await userEvent.click(await screen.findByText("media"));
     await expect(args.onChangeDirectory).toHaveBeenLastCalledWith(1);
+  },
+};
+
+/** Segments are buttons: Tab + Enter navigate. */
+export const Keyboard: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "root" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onChangeDirectory).toHaveBeenCalledWith(0);
+    await expect(canvas.getByRole("button", { name: "images" })).toHaveAttribute(
+      "aria-current",
+      "location"
+    );
   },
 };

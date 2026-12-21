@@ -2,6 +2,7 @@ import { FC, memo, useRef, useState, useEffect } from "react";
 import styles from "./DropList.module.scss";
 import FlexElement from "../flex-element/FlexElement";
 import Button from "../button/Button";
+import { cx } from "@utils/cx";
 
 export type TypeDropList = {
   active?: number;
@@ -53,6 +54,13 @@ const DropListItem: FC<{
       gap={4}
       direction="vertical"
       className={styles.dropListItemContainer}
+      // Keyboard users get the delete button too (it used to appear on hover only).
+      onFocus={() => handleDeleteButtonInteraction(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setShowDeleteButton(false);
+        }
+      }}
     >
       {showDeleteButton && (
         <Button
@@ -64,6 +72,7 @@ const DropListItem: FC<{
           containerProps={{ className: styles.deleteButtonContent }}
           onMouseEnter={() => handleDeleteButtonInteraction(true)}
           onMouseLeave={() => handleDeleteButtonInteraction(false)}
+          aria-label={`Remove item ${index + 1}`}
         >
           -
         </Button>
@@ -75,7 +84,9 @@ const DropListItem: FC<{
         onClick={onClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className={activeIndex === index && styles.active}
+        className={cx(activeIndex === index && styles.active)}
+        aria-label={`Item ${index + 1}`}
+        aria-pressed={activeIndex === index}
       >
         {index + 1}
       </Button>
@@ -92,7 +103,8 @@ const DropList: FC<TypeDropList> = ({
   onDelete,
 }) => {
   const handleClickItem = (index: number) => onChange?.(index);
-  const handleClickCreate = () => maxItems !== length && onCreate?.();
+  const isFull = maxItems !== undefined && length >= maxItems;
+  const handleClickCreate = () => !isFull && onCreate?.();
   const handleDeleteItem = (index: number) => onDelete?.(index);
 
   return (
@@ -110,8 +122,9 @@ const DropList: FC<TypeDropList> = ({
         color="transparent"
         variant="filled"
         onClick={handleClickCreate}
-        disabled={maxItems === length}
+        disabled={isFull}
         containerProps={{ className: styles.addButtonContent }}
+        aria-label="Add item"
       >
         +
       </Button>

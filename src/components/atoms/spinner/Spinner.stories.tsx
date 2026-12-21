@@ -18,7 +18,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    // Announced as a status with an accessible name.
+    await expect(within(canvasElement).getByRole("status", { name: "Loading" })).toBeInTheDocument();
+  },
+};
 
 export const Sizes: Story = {
   render: (args) => (

@@ -54,11 +54,6 @@ const meta = {
       </>
     );
   },
-  parameters: {
-    // KNOWN BUG: icon-only close button has no accessible name (axe: button-name) in every
-    // story where the drawer stays open; the panel also has no role="dialog"/aria-modal.
-    a11y: { test: "todo" },
-  },
 } satisfies Meta<typeof Drawer>;
 
 export default meta;
@@ -72,10 +67,11 @@ const openDrawer = async (canvasElement: HTMLElement) => {
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     await expect(await openDrawer(canvasElement)).toBeInTheDocument();
-    const closeButton = screen
-      .getAllByRole("button")
-      .find((b) => b.querySelector("svg") && !b.textContent?.trim());
-    await userEvent.click(closeButton!);
+    const dialog = screen.getByRole("dialog");
+    await expect(dialog).toHaveAttribute("aria-modal", "true");
+    // Focus is moved into the (modal) drawer.
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await expect(args.onClose).toHaveBeenCalledTimes(1);
     // Unmounted after the 220ms transition.
     await waitFor(() => expect(screen.queryByText("Drawer title")).not.toBeInTheDocument());
@@ -105,12 +101,24 @@ export const StaticBackdrop: Story = {
 };
 
 export const EscapeKey: Story = {
-  name: "Escape key (does not close — known bug)",
   play: async ({ canvasElement, args }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "Open drawer" });
     await openDrawer(canvasElement);
     await userEvent.keyboard("{Escape}");
-    // KNOWN BUG: Drawer has no Escape key handling.
-    await expect(args.onClose).not.toHaveBeenCalled();
+    await expect(args.onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText("Drawer title")).not.toBeInTheDocument());
+    // Focus returns to the element that opened the drawer.
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+
+/** HTML props (className, aria-*, data-*) are forwarded to the drawer panel. */
+export const ForwardsProps: Story = {
+  args: { isOpen: true, className: "custom-drawer", "aria-label": "Settings", "data-testid": "drawer-panel" } as never,
+  play: async () => {
+    const panel = await screen.findByTestId("drawer-panel");
+    await expect(panel).toHaveClass("custom-drawer");
+    await expect(screen.getByRole("dialog", { name: "Settings" })).toBe(panel);
   },
 };
 

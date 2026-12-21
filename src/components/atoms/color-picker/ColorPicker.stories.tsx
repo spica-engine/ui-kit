@@ -20,15 +20,11 @@ const meta = {
     placement: {
       control: "select",
       options: ["bottom", "bottomStart", "bottomEnd", "top", "topStart", "topEnd", "left", "right"],
-      description: "KNOWN BUG: ignored — the popover is always placed at the bottom",
+      description: "Preferred popover placement (flips when it does not fit)",
     },
     disabled: { control: "boolean" },
   },
   decorators: [(Story) => <div style={{ width: 220, minHeight: 360 }}><Story /></div>],
-  // KNOWN BUG: trigger has aria-label="Open color picker" while its visible text is the colour
-  // code, so the accessible name does not contain the visible label
-  // (axe: label-content-name-mismatch, WCAG 2.5.3).
-  parameters: { a11y: { test: "todo" } },
 } satisfies Meta<typeof ColorPicker>;
 
 export default meta;
@@ -36,7 +32,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const trigger = within(canvasElement).getByRole("button", { name: "Open color picker" });
+    // Accessible name contains the visible colour code.
+    const trigger = within(canvasElement).getByLabelText("Color #1677FF");
+    // Exactly one button: Popover doesn't wrap an already-interactive trigger in role="button".
+    await expect(within(canvasElement).getAllByRole("button")).toEqual([trigger]);
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(trigger);
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -45,7 +44,6 @@ export const Default: Story = {
     await userEvent.keyboard("{ArrowRight}");
     await expect(args.onChange).toHaveBeenCalled();
     const input = screen.getByRole("textbox", { name: "Color value" });
-    // Paste as one change: fast per-key typing loses characters (KNOWN BUG in Input, see Autocomplete).
     await userEvent.tripleClick(input);
     await userEvent.paste("#ff0000");
     await waitFor(() =>
@@ -73,7 +71,36 @@ export const Controlled: Story = {
   },
 };
 
-export const RgbFormat: Story = { args: { format: "rgb", defaultValue: "rgba(59, 130, 246, 0.5)" } };
+/** Editing RGB still offers a dedicated HEX field. */
+export const RgbFormat: Story = {
+  args: { format: "rgb", defaultValue: "rgba(59, 130, 246, 0.5)" },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByLabelText(/^Color rgba/));
+    const hex = await screen.findByRole("textbox", { name: "HEX" });
+    await userEvent.tripleClick(hex);
+    await userEvent.keyboard("#00ff00");
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ hex: "#00FF00" }))
+    );
+    await expect(screen.getByRole("textbox", { name: "Color value" })).toHaveValue("rgb(0, 255, 0)");
+  },
+};
+
+/** `placement` is honoured. */
+export const PlacementTop: Story = {
+  args: { placement: "top" },
+  decorators: [(Story) => <div style={{ paddingTop: 420, width: 220 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByLabelText("Color #1677FF");
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Color picker" });
+    await waitFor(() =>
+      expect(dialog.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        trigger.getBoundingClientRect().top + 1
+      )
+    );
+  },
+};
 
 export const OnlyColor: Story = { args: { triggerDisplay: "only-color" } };
 
@@ -82,7 +109,7 @@ export const OnlyCode: Story = { args: { triggerDisplay: "only-code" } };
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvasElement }) => {
-    const trigger = within(canvasElement).getByRole("button", { name: "Open color picker" });
+    const trigger = within(canvasElement).getByLabelText("Color #1677FF");
     await expect(trigger).toBeDisabled();
   },
 };

@@ -13,6 +13,8 @@ type LayerEntry = {
   id: number;
   refs: RefObject<HTMLElement | null>[];
   onClickOutside: (event: MouseEvent) => void;
+  /** Extra "is this target inside the layer" check (e.g. the Portal's own content). */
+  isInside?: (target: Node) => boolean;
 };
 
 type LayerManagerContextValue = {
@@ -37,7 +39,8 @@ function createLayerManager(): LayerManagerContextValue & {
     // Walk from topmost layer down
     for (let i = stack.length - 1; i >= 0; i--) {
       const layer = stack[i];
-      const clickedInside = layer.refs.some((ref) => ref.current?.contains(target));
+      const clickedInside =
+        layer.refs.some((ref) => ref.current?.contains(target)) || !!layer.isInside?.(target);
 
       if (clickedInside) {
         // Click is inside this layer — stop, nothing should close
@@ -114,12 +117,16 @@ function useLayerManager(): LayerManagerContextValue {
 export function useLayer(
   refs: RefObject<HTMLElement | null>[],
   onClickOutside?: (event: MouseEvent) => void,
-  enabled: boolean = true
+  enabled: boolean = true,
+  isInside?: (target: Node) => boolean
 ) {
   const manager = useLayerManager();
   const idRef = useRef<number | null>(null);
   const callbackRef = useRef(onClickOutside);
   callbackRef.current = onClickOutside;
+  const isInsideRef = useRef(isInside);
+  isInsideRef.current = isInside;
+  const stableIsInside = useCallback((target: Node) => !!isInsideRef.current?.(target), []);
 
   const stableCallback = useCallback((event: MouseEvent) => {
     callbackRef.current?.(event);
@@ -137,7 +144,7 @@ export function useLayer(
 
     const id = manager.nextId();
     idRef.current = id;
-    manager.register({ id, refs, onClickOutside: stableCallback });
+    manager.register({ id, refs, onClickOutside: stableCallback, isInside: stableIsInside });
 
     return () => {
       manager.unregister(id);

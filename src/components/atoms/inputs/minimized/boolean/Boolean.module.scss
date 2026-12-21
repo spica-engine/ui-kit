@@ -18,7 +18,8 @@
 
 .boolTrue {
   background: var(--color-green-bg);
-  color: var(--color-green);
+  // Mixed towards the text colour so it stays >= 4.5:1 on the tinted background (light + dark).
+  color: color-mix(in srgb, var(--color-green) 75%, var(--color-text-primary));
 }
 
 .boolFalse {

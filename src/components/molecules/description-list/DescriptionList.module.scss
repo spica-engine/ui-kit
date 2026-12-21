@@ -1,0 +1,179 @@
+@use "styles/mixins";
+
+// The wrapper is a size container, so the layout responds to the space it is given rather
+// than to the viewport. (It needs a definite width: use it as a block, not inside inline-flex.)
+.container {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-sans);
+}
+
+.list {
+  --dl-gap: var(--spacing-12);
+
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+
+.item {
+  min-width: 0;
+}
+
+.term {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  min-width: 0;
+  margin: 0;
+}
+
+.valueRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.value {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.empty {
+  color: var(--color-text-muted);
+}
+
+.hint {
+  margin-block-start: var(--spacing-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: -1px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base);
+
+  svg {
+    color: inherit !important;
+  }
+
+  &:hover {
+    background: var(--color-surface-3);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    @include mixins.focusRing;
+    outline-offset: 0;
+  }
+}
+
+.copied {
+  color: var(--color-green);
+}
+
+// ── Horizontal: label column beside the value ─────────────────────────────────────────────
+.horizontal {
+  display: flex;
+  flex-direction: column;
+
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, var(--dl-label-width, 160px)) minmax(0, 1fr);
+    column-gap: var(--dl-gap);
+    row-gap: var(--spacing-1);
+    padding-block: var(--spacing-7);
+  }
+}
+
+// Not enough room for two columns: stack the label above the value.
+@container (max-width: 360px) {
+  .horizontal .item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// ── Vertical: label above value ─────────────────────────────────────────────────────────
+.vertical {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.vertical .item,
+.grid .item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+// ── Grid: up to --dl-columns columns, each at least --dl-min-column wide ─────────────────
+.grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--dl-min-column),
+          calc((100% - (var(--dl-columns) - 1) * var(--dl-gap)) / var(--dl-columns))
+        )
+      ),
+      1fr
+    )
+  );
+  gap: var(--spacing-12) var(--dl-gap);
+}
+
+@container (max-width: 360px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.divided .item + .item {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.divided.vertical .item + .item {
+  padding-block-start: var(--spacing-12);
+}
+
+.srOnly {
+  @include mixins.srOnly;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy {
+    transition: none;
+  }
+}

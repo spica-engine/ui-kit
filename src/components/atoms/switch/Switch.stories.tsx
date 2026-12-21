@@ -6,7 +6,7 @@ import Switch from "./Switch";
 const meta = {
   title: "Atoms/Switch",
   component: Switch,
-  args: { checked: false, disabled: false, size: "medium", onChange: fn() },
+  args: { checked: false, disabled: false, size: "medium", onChange: fn(), "aria-label": "Notifications" },
   argTypes: {
     checked: { control: "boolean" },
     disabled: { control: "boolean" },
@@ -30,7 +30,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "KNOWN BUG: the native checkbox is `display: none` (Switch.module.scss) and there is no label/aria-label prop, so the switch is invisible to screen readers and cannot be focused or toggled with the keyboard. Axe does not flag it because the hidden input is out of the accessibility tree.",
+          "Toggle rendered as a visually hidden native `<input type=\"checkbox\" role=\"switch\">` — focusable, operable with Space, named via `label` or `aria-label`.",
       },
     },
   },
@@ -39,9 +39,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The checkbox is display:none, so interact through its <label> wrapper like a mouse user would.
 const getParts = (canvasElement: HTMLElement) => {
-  const input = within(canvasElement).getByRole("checkbox", { hidden: true }) as HTMLInputElement;
+  const input = within(canvasElement).getAllByRole("switch")[0] as HTMLInputElement;
   return { input, label: input.closest("label") as HTMLLabelElement };
 };
 
@@ -73,13 +72,25 @@ export const Disabled: Story = {
 export const DisabledChecked: Story = { args: { disabled: true, checked: true } };
 
 export const Keyboard: Story = {
-  name: "Keyboard (not operable — known bug)",
   play: async ({ canvasElement, args }) => {
-    // KNOWN BUG: the input is display:none, so Tab never reaches it and Space does nothing.
+    const { input } = getParts(canvasElement);
     await userEvent.tab();
-    await expect(getParts(canvasElement).input).not.toHaveFocus();
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAccessibleName("Notifications");
     await userEvent.keyboard(" ");
-    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(args.onChange).toHaveBeenLastCalledWith(true);
+    await expect(input).toBeChecked();
+  },
+};
+
+export const WithLabel: Story = {
+  args: { label: "Enable history", "aria-label": undefined },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole("switch", { name: "Enable history" });
+    await userEvent.click(canvas.getByText("Enable history"));
+    await expect(args.onChange).toHaveBeenLastCalledWith(true);
+    await expect(input).toBeChecked();
   },
 };
 
@@ -87,7 +98,7 @@ export const Sizes: Story = {
   render: (args) => (
     <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
       {(["extra-small", "small", "medium", "large"] as const).map((size) => (
-        <Switch key={size} {...args} size={size} checked />
+        <Switch key={size} {...args} aria-label={`Switch ${size}`} size={size} checked />
       ))}
     </div>
   ),

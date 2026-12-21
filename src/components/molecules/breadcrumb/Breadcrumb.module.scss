@@ -1,0 +1,125 @@
+@use "styles/mixins";
+
+.breadcrumb {
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  // Ancestors give up space first; the current page keeps as much as it can. (Shrink factors
+  // stay >= 1: when the unfrozen factors sum to less than 1, flexbox distributes only part of
+  // the overflow and the list would spill out of its container.)
+  flex: 0 4 auto;
+  min-width: 0;
+
+  &.last {
+    flex-shrink: 1;
+  }
+}
+
+.separator {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-inline: var(--spacing-3);
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+// Directional: points the other way in right-to-left layouts.
+.chevron {
+  color: inherit !important;
+
+  &:dir(rtl) {
+    transform: scaleX(-1);
+  }
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+  max-width: var(--breadcrumb-item-max, 220px);
+  box-sizing: border-box;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.current {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  max-width: 100%;
+}
+
+.link {
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base);
+
+  &:hover {
+    color: var(--color-text-primary);
+
+    .label {
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+  }
+
+  &:focus-visible {
+    @include mixins.focusRing;
+    outline-offset: 0;
+  }
+}
+
+.button {
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+.collapsed {
+  padding: var(--spacing-1) var(--spacing-4);
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--color-surface-3);
+  }
+}
+
+.icon {
+  flex-shrink: 0;
+  color: inherit !important;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+}

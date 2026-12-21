@@ -1,0 +1,308 @@
+@use "styles/mixins";
+
+.stepper {
+  --stepper-size: var(--size-icon-btn);
+  --stepper-pad: var(--spacing-2);
+  container-type: inline-size;
+  container-name: stepper;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+}
+
+.srOnly {
+  @include mixins.srOnly;
+}
+
+.list {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.content {
+  display: flex;
+  max-width: 100%;
+  min-width: calc(var(--stepper-size) + var(--stepper-pad) * 2 + var(--spacing-7));
+  box-sizing: border-box;
+  align-items: flex-start;
+  gap: var(--spacing-7);
+  min-width: 0;
+  margin: 0;
+  padding: var(--stepper-pad);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.content {
+  cursor: pointer;
+  transition: background var(--transition-base);
+
+  &:hover {
+    background: var(--color-surface-3);
+
+    .title {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 0;
+  }
+}
+
+.indicator {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--stepper-size);
+  height: var(--stepper-size);
+  border: 1.5px solid var(--color-border-mid);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+// Never narrower than the indicator (the title shrinks to an ellipsis first).
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: calc(var(--stepper-size) + var(--stepper-pad) * 2 + var(--spacing-7));
+  max-width: 100%;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline: calc(var(--stepper-pad) + var(--stepper-size) + var(--spacing-7)) var(--stepper-pad);
+}
+
+// Block (not flex) so the screen-reader-only parts join the title without extra spaces:
+// the accessible name reads "Step 2, Shipping, current".
+.titleRow {
+  // Contains the visually hidden parts, which otherwise extend the step's scroll area.
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding-block: calc((var(--stepper-size) - 1.4em) / 2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+}
+
+.optional,
+.description {
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.optional {
+  font-style: italic;
+}
+
+.connector {
+  display: block;
+  flex: 1 1 var(--spacing-12);
+  background: var(--color-border-mid);
+}
+
+// ── Status colours ────────────────────────────────────────────────────────
+.upcoming .title {
+  color: var(--color-text-secondary);
+}
+
+.current .indicator {
+  border-color: var(--color-accent-text);
+  background: var(--color-accent-subtle-2);
+  color: var(--color-accent-text);
+}
+
+.complete {
+  .indicator {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .connector {
+    background: var(--color-accent);
+  }
+}
+
+.error {
+  .indicator {
+    border-color: var(--color-red);
+    background: var(--color-surface);
+    color: var(--color-red);
+  }
+
+  .title {
+    color: var(--color-red);
+  }
+}
+
+// ── Horizontal ────────────────────────────────────────────────────────────
+.horizontal {
+  .list {
+    gap: var(--spacing-5);
+  }
+
+  .step {
+    flex: 1 1 0;
+    align-items: flex-start;
+    gap: var(--spacing-5);
+
+    &:last-child {
+      flex: 0 1 auto;
+    }
+  }
+
+  .titleRow,
+  .optional,
+  .description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .connector {
+    min-width: var(--spacing-12);
+    height: 1px;
+    margin-top: calc(var(--stepper-pad) + var(--stepper-size) / 2);
+  }
+}
+
+// ── Vertical ──────────────────────────────────────────────────────────────
+.vertical {
+  .list {
+    flex-direction: column;
+  }
+
+  .step {
+    flex-direction: column;
+    padding-bottom: var(--spacing-12);
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  .titleRow,
+  .optional,
+  .description {
+    overflow-wrap: anywhere;
+  }
+
+  .connector {
+    position: absolute;
+    top: calc(var(--stepper-pad) * 2 + var(--stepper-size) + var(--spacing-2));
+    bottom: var(--spacing-2);
+    inset-inline-start: calc(var(--stepper-pad) + var(--stepper-size) / 2);
+    width: 1px;
+    transform: translateX(-50%);
+
+    &:dir(rtl) {
+      transform: translateX(50%);
+    }
+  }
+}
+
+// ── Collapsed summary (narrow horizontal steppers) ────────────────────────
+.summary {
+  display: none;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-width: 0;
+}
+
+.summaryText {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.summaryStep {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+}
+
+.summarySep {
+  flex-shrink: 0;
+}
+
+.summaryTitle {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+}
+
+.bar {
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+.segment {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-mid);
+
+  &.complete,
+  &.current {
+    background: var(--color-accent);
+  }
+
+  &.error {
+    background: var(--color-red);
+  }
+}
+
+@container stepper (max-width: 480px) {
+  .horizontal {
+    .list {
+      display: none;
+    }
+
+    .summary {
+      display: flex;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.content {
+    transition: none;
+  }
+}

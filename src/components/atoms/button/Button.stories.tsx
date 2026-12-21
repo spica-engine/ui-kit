@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import Button from "./Button";
@@ -52,11 +53,6 @@ export const Variants: Story = {
 };
 
 export const Colors: Story = {
-  parameters: {
-    // KNOWN BUG (color-contrast): white text on --color-green (#10b981, 2.53:1) and
-    // --color-red (#ef4444, 3.76:1) solid buttons is below WCAG AA 4.5:1.
-    a11y: { test: "todo" },
-  },
   render: (args) => (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
       {(["primary", "default", "success", "danger", "soft"] as const).map((color) => (
@@ -106,4 +102,36 @@ export const Loading: Story = {
 
 export const FullWidth: Story = {
   args: { fullWidth: true },
+};
+
+/** Layout props (dimensionX/dimensionY) size the button and never leak to the DOM as attributes. */
+export const LayoutProps: Story = {
+  args: { dimensionX: 200, dimensionY: 40 },
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole("button");
+    await expect(button.getBoundingClientRect().width).toBe(200);
+    await expect(button.getBoundingClientRect().height).toBe(40);
+    await expect(button.hasAttribute("dimensionx")).toBe(false);
+    await expect(button.hasAttribute("dimensionX")).toBe(false);
+    await expect(button.className).not.toMatch(/undefined|false/);
+  },
+};
+
+/** The button keeps its width while it shows the loading spinner. */
+export const KeepsWidthWhileLoading: Story = {
+  render: function Render(args) {
+    const [loading, setLoading] = useState(false);
+    return (
+      <Button {...args} loading={loading} aria-label="Save changes" onClick={() => setLoading(true)}>
+        Save changes
+      </Button>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole("button", { name: "Save changes" });
+    const width = button.getBoundingClientRect().width;
+    await userEvent.click(button);
+    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(button.getBoundingClientRect().width).toBe(width);
+  },
 };

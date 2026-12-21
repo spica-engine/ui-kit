@@ -1,0 +1,134 @@
+// Each tone sets --tone (text/fill colour) and --tone-solid (fill behind white text).
+// Solid fills are fixed dark shades so white text stays readable in both themes.
+.neutral {
+  --tone: var(--color-text-secondary);
+  --tone-solid: #4b5563;
+}
+.accent {
+  --tone: var(--color-accent-text);
+  --tone-solid: var(--color-accent-dark);
+}
+.success {
+  --tone: var(--color-green);
+  --tone-solid: var(--color-green-solid);
+}
+.warning {
+  --tone: var(--color-amber-text);
+  --tone-solid: #b45309;
+}
+.danger {
+  --tone: var(--color-red);
+  --tone-solid: var(--color-red-solid);
+}
+.info {
+  --tone: var(--color-blue);
+  --tone-solid: #1d4ed8;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+
+  &.md {
+    height: 20px;
+    padding: 0 var(--spacing-7);
+    font-size: var(--font-size-sm);
+  }
+
+  &.sm {
+    height: 16px;
+    padding: 0 var(--spacing-4);
+    font-size: var(--font-size-xs);
+  }
+
+  // Text is the tone pulled toward the main text colour (darker in light mode, lighter in
+  // dark mode) so it keeps 4.5:1 contrast on the tinted background.
+  &.soft {
+    color: color-mix(in srgb, var(--tone) 72%, var(--color-text-primary));
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
+  }
+
+  &.outline {
+    color: color-mix(in srgb, var(--tone) 72%, var(--color-text-primary));
+    border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+  }
+
+  &.solid {
+    color: var(--color-on-accent);
+    background: var(--tone-solid);
+  }
+
+  &.mono {
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+    border-radius: var(--radius-sm);
+  }
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: inherit !important;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+
+  .solid & {
+    background: var(--color-on-accent);
+  }
+}
+
+.statusDot {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+
+  &.pulse::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--tone);
+    animation: pulse 1.6s ease-out infinite;
+  }
+}
+
+@keyframes pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusDot.pulse::after {
+    animation: none;
+  }
+}

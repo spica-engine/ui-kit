@@ -3,13 +3,22 @@ import type { Preview, Decorator } from "@storybook/react-vite";
 // Global tokens, fonts and base styles — the same files the library bundles into dist/index.css.
 import "../src/index.scss";
 import { createTheme } from "../src/theme/createTheme";
+import { setDensity } from "../src/theme/density";
 import { LayerManagerProvider } from "../src/components/atoms/layer-manager/LayerManager";
 
 const withTheme: Decorator = (Story, context) => {
   const mode = (context.globals.theme as "light" | "dark") ?? "light";
+  const density = (context.globals.density as "comfortable" | "compact") ?? "comfortable";
+  const direction = (context.globals.direction as "ltr" | "rtl") ?? "ltr";
   useEffect(() => {
     createTheme({ palette: { mode } });
   }, [mode]);
+  useEffect(() => {
+    setDensity(density);
+  }, [density]);
+  useEffect(() => {
+    document.documentElement.dir = direction;
+  }, [direction]);
   return (
     <LayerManagerProvider>
       <Story />
@@ -33,8 +42,32 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    density: {
+      description: "Comfortable / compact spacing (setDensity)",
+      toolbar: {
+        title: "Density",
+        icon: "component",
+        items: [
+          { value: "comfortable", title: "Comfortable" },
+          { value: "compact", title: "Compact" },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    direction: {
+      description: "Text direction (dir on <html>)",
+      toolbar: {
+        title: "Direction",
+        icon: "transfer",
+        items: [
+          { value: "ltr", title: "Left to right" },
+          { value: "rtl", title: "Right to left" },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: "light" },
+  initialGlobals: { theme: "light", density: "comfortable", direction: "ltr" },
   parameters: {
     layout: "padded",
     controls: {
@@ -47,7 +80,7 @@ const preview: Preview = {
     },
     options: {
       storySort: {
-        order: ["Introduction", "Atoms", ["*", "Inputs"], "Molecules", "Organisms"],
+        order: ["Introduction", "Theming", "Atoms", ["*", "Inputs"], "Molecules", "Organisms"],
       },
     },
   },

@@ -37,7 +37,7 @@ export function DropDownItem({ children, className, onClick, title }: DropDownIt
   }, [ref, registerItem]);
 
   return (
-    <button className={`item ${className}`} onClick={onClick} ref={ref} title={title} type="button">
+    <button className={`item ${className ?? ""}`} onClick={onClick} ref={ref} title={title} type="button">
       {children}
     </button>
   );
@@ -216,8 +216,14 @@ export default function DropDown({
       <button
         type="button"
         disabled={disabled}
-        aria-label={buttonAriaLabel || buttonLabel}
-        className={`toolbar-item ${!colorPicker && "dropdownButton"} ${buttonClassName}`}
+        // The accessible name must contain the visible text (axe label-content-name-mismatch).
+        aria-label={
+          typeof buttonLabel === "string" && buttonLabel && buttonAriaLabel
+            ? `${buttonLabel}, ${buttonAriaLabel}`
+            : buttonAriaLabel || buttonLabel
+        }
+        aria-expanded={showDropDown}
+        className={`toolbar-item ${!colorPicker ? "dropdownButton" : ""} ${buttonClassName ?? ""}`}
         onClick={() => {
           setShowDropDown(!showDropDown);
           buttonOnClick && buttonOnClick();

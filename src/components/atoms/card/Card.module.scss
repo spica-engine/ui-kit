@@ -1,0 +1,174 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  list-style: none;
+  transition: border-color var(--transition-border), box-shadow var(--transition-border);
+
+  --card-pad: var(--spacing-12);
+
+  &.none {
+    --card-pad: 0px;
+  }
+  &.sm {
+    --card-pad: var(--spacing-10);
+  }
+  &.md {
+    --card-pad: var(--spacing-12);
+  }
+
+  &.interactive:hover {
+    border-color: var(--color-border-mid);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &.clickable {
+    cursor: pointer;
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-5) var(--spacing-9);
+  min-width: 0;
+  padding: var(--card-pad) var(--card-pad) 0;
+
+  &:last-child {
+    padding-bottom: var(--card-pad);
+  }
+}
+
+// The text column takes the free space and shrinks; when the actions no longer fit beside
+// a reasonable text width they wrap onto their own line below.
+.headText {
+  display: flex;
+  flex: 1 1 12em;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  gap: var(--spacing-3);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  padding: var(--card-pad);
+
+  img,
+  video,
+  svg,
+  canvas,
+  table,
+  pre {
+    max-width: 100%;
+  }
+
+  pre {
+    overflow: auto;
+  }
+
+  // Controls inside a clickable card's body stay usable above the overlay.
+  .clickable & :is(a, button, input, select, textarea, label, [tabindex]) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .header + & {
+    padding-top: var(--spacing-9);
+  }
+}
+
+.footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-7);
+  min-width: 0;
+  padding: var(--spacing-9) var(--card-pad);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 calc(var(--radius-2xl) - 1px) calc(var(--radius-2xl) - 1px);
+  background: var(--color-surface-2);
+}
+
+// The real link/button. Its ::after stretches over the whole card so any click on the card
+// activates it; header actions and the footer sit above it (z-index) and stay clickable.
+.overlay {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .clickable:hover & {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  // Keyboard focus rings the whole card (drawn inside its border), not just the title text.
+  .card &:focus-visible {
+    outline: none !important;
+  }
+
+  &:focus-visible::after {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

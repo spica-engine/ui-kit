@@ -43,16 +43,16 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "2" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Item 2" }));
     await expect(args.onChange).toHaveBeenCalledWith(1);
-    await userEvent.click(canvas.getByRole("button", { name: "+" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Add item" }));
     await expect(args.onCreate).toHaveBeenCalledTimes(1);
-    await expect(canvas.getByRole("button", { name: "4" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Item 4" })).toBeInTheDocument();
     // Hover reveals the delete ("-") button for that item.
-    const first = canvas.getByRole("button", { name: "1" });
+    const first = canvas.getByRole("button", { name: "Item 1" });
     await userEvent.hover(first);
     // (scope to the item: recently hovered items keep their "-" visible for 1s)
-    await userEvent.click(await within(first.parentElement!).findByRole("button", { name: "-" }));
+    await userEvent.click(await within(first.parentElement!).findByRole("button", { name: "Remove item 1" }));
     await expect(args.onDelete).toHaveBeenCalledWith(0);
   },
 };
@@ -62,9 +62,30 @@ export const Empty: Story = { args: { length: 0 } };
 export const MaxReached: Story = {
   args: { length: 3, maxItems: 3 },
   play: async ({ canvasElement, args }) => {
-    const add = within(canvasElement).getByRole("button", { name: "+" });
+    const add = within(canvasElement).getByRole("button", { name: "Add item" });
     await expect(add).toBeDisabled();
     await userEvent.click(add, { pointerEventsCheck: 0 });
     await expect(args.onCreate).not.toHaveBeenCalled();
+  },
+};
+
+/** `length` above `maxItems` is also treated as full (`>=`, not `===`). */
+export const OverMax: Story = {
+  args: { length: 4, maxItems: 3 },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("button", { name: "Add item" })).toBeDisabled();
+  },
+};
+
+/** Keyboard: focusing an item reveals its delete button. */
+export const KeyboardDelete: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Item 1" })).toHaveFocus();
+    const remove = await canvas.findByRole("button", { name: "Remove item 1" });
+    remove.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onDelete).toHaveBeenCalledWith(0);
   },
 };

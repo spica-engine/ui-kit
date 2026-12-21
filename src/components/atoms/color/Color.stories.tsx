@@ -24,9 +24,6 @@ const meta = {
       />
     );
   },
-  // KNOWN BUG: the native <input type="color"> rendered by Color has no accessible name and
-  // Color has no prop to give it one (axe: label).
-  parameters: { a11y: { test: "todo" } },
 } satisfies Meta<typeof Color>;
 
 export default meta;
@@ -34,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const input = canvasElement.querySelector('input[type="color"]') as HTMLInputElement;
+    const input = within(canvasElement).getByLabelText("Color") as HTMLInputElement;
     await expect(input).toHaveValue("#1a2448");
     fireEvent.input(input, { target: { value: "#ff0000" } });
     await expect(args.onChange).toHaveBeenCalledWith("#ff0000");
@@ -43,3 +40,11 @@ export const Default: Story = {
 };
 
 export const Success: Story = { args: { value: "#10b981" } };
+
+/** Empty value: the native input gets a valid "#000000" (no console format warning). */
+export const EmptyValue: Story = {
+  args: { value: "", inputLabel: "Background color" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByLabelText("Background color")).toHaveValue("#000000");
+  },
+};

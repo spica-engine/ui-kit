@@ -1,10 +1,13 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useEffect, useRef, useState } from "react";
 import Backdrop from "../backdrop/Backdrop";
 import FlexElement, { TypeFlexElement } from "../flex-element/FlexElement";
 import styles from "./Drawer.module.scss";
 import Button from "../button/Button";
 import Icon from "../icon/Icon";
 import Portal from "../portal/Portal";
+import useEscapeKey from "@custom-hooks/useEscapeKey";
+import useFocusTrap from "@custom-hooks/useFocusTrap";
+import { cx } from "@utils/cx";
 
 export const drawerSizes = ["xs", "sm", "md", "lg", "xl", "full", "hug"] as const;
 export type DrawerSize = (typeof drawerSizes)[number];
@@ -23,6 +26,17 @@ export type TypeDrawer = {
   portalClassName?: string;
   contentClassName?: string;
   scrollableContentClassName?: string;
+  /**
+   * Modal drawer: traps focus, sets aria-modal and restores focus on close.
+   * Defaults to `showBackdrop`.
+   */
+  modal?: boolean;
+  /** Close on Escape (default true). */
+  closeOnEscape?: boolean;
+  /** Lock page scroll while open (default true). */
+  lockScroll?: boolean;
+  /** Accessible name of the close button (default "Close"). */
+  closeButtonLabel?: string;
 } & TypeFlexElement;
 
 const TRANSITION_DURATION = 220;
@@ -41,7 +55,23 @@ const Drawer: FC<TypeDrawer> = ({
   portalClassName,
   contentClassName,
   scrollableContentClassName,
+  modal,
+  closeOnEscape = true,
+  lockScroll = true,
+  closeButtonLabel = "Close",
+  // Layout props of TypeFlexElement don't apply to the drawer panel itself.
+  alignment: _alignment,
+  direction: _direction,
+  gap: _gap,
+  dimensionX: _dimensionX,
+  dimensionY: _dimensionY,
+  ref: _ref,
+  className,
+  style,
+  ...rest
 }) => {
+  const isModal = modal ?? showBackdrop;
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [inDom, setInDom] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(isOpen);
   const [isShaking, setIsShaking] = useState(false);
@@ -84,6 +114,12 @@ const Drawer: FC<TypeDrawer> = ({
     }
   };
 
+  useEscapeKey(inDom && isOpen && closeOnEscape, () => handleClickOutsideOrEscape());
+  useFocusTrap(panelRef, inDom && isOpen, { autoFocus: isModal, restoreFocus: true });
+
+  // Escape behaves like a close request (static backdrop drawers shake instead).
+  const handleClickOutsideOrEscape = () => handleClose();
+
   if (!inDom) return null;
 
   const isCustomSize =
@@ -92,12 +128,13 @@ const Drawer: FC<TypeDrawer> = ({
 
   const sizeStyle = isCustomSize
     ? placement === "left" || placement === "right"
-      ? { width: typeof size === "number" ? `${size}px` : size }
-      : { height: typeof size === "number" ? `${size}px` : size }
+      ? // A fixed width never pushes the panel past a narrow (mobile) screen.
+        { width: typeof size === "number" ? `${size}px` : size, maxWidth: "100vw" }
+      : { height: typeof size === "number" ? `${size}px` : size, maxHeight: "100vh" }
     : {};
 
   return (
-    <Portal className={portalClassName}>
+    <Portal className={portalClassName} lockScroll={lockScroll}>
       <FlexElement className={styles.drawerContainer}>
         <Backdrop
           showBackdrop={showBackdrop}
@@ -106,18 +143,37 @@ const Drawer: FC<TypeDrawer> = ({
           onClick={handleClickOutside}
         />
         <div
-          className={`${styles.contentContainer} ${styles[placement]} ${isCustomSize ? "" : styles[size as keyof typeof styles]} ${isVisible ? styles.open : ""} ${isShaking ? styles.shake : ""} ${contentClassName || ""}`}
-          style={sizeStyle}
+          ref={panelRef}
+          role="dialog"
+          aria-modal={isModal || undefined}
+          aria-label={rest["aria-labelledby"] ? undefined : "Drawer"}
+          tabIndex={-1}
+          {...rest}
+          className={cx(
+            styles.contentContainer,
+            styles[placement],
+            !isCustomSize && styles[size as keyof typeof styles],
+            isVisible && styles.open,
+            isShaking && styles.shake,
+            contentClassName,
+            className
+          )}
+          style={{ ...sizeStyle, ...style }}
         >
           {showCloseButton && (
             <Button
-              className={`${styles.closeButton} ${placement === "right" ? styles.leftPosition : styles.rightPosition}`}
+              className={cx(
+                styles.closeButton,
+                placement === "right" ? styles.leftPosition : styles.rightPosition
+              )}
               onClick={handleClose}
               children={<Icon name="close" />}
               variant="icon"
+              type="button"
+              aria-label={closeButtonLabel}
             />
           )}
-          <div className={`${styles.scrollableContent} ${scrollableContentClassName || ""}`}>
+          <div className={cx(styles.scrollableContent, scrollableContentClassName)}>
             {children}
           </div>
         </div>

@@ -1,7 +1,7 @@
 import React from "react";
 import styles from "./InputLabel.module.scss";
 import FluidContainer, { TypeFluidContainer } from "../fluid-container/FluidContainer";
-import Text from "../text/Text";
+import { cx } from "@utils/cx";
 
 export type TypeInputLabel = {
   reverse?: boolean;
@@ -23,22 +23,20 @@ const InputLabel = ({
       prefix={{
         children: props.prefix?.children,
         ...props.prefix,
-        className: `${props.prefix?.className}`,
+        className: cx(props.prefix?.className),
       }}
       root={{
         children: props.root?.children,
         ...props.root,
-        className: `${styles.title} ${props.root?.className} `,
+        className: cx(styles.title, props.root?.className),
       }}
       suffix={{
         dimensionY: "fill",
-        children: divider && <div className={`${styles.divider} ${dividerClassName}`} />,
+        children: divider && <div className={cx(styles.divider, dividerClassName)} />,
         ...props.suffix,
-        className: `${props.suffix?.className}`,
+        className: cx(props.suffix?.className),
       }}
-      className={`${styles.container} ${reverse ? styles.reverse : ""} ${props.className} ${
-        isFocused ? styles.focused : ""
-      }`}
+      className={cx(styles.container, reverse && styles.reverse, props.className, isFocused && styles.focused)}
     />
   );
 };

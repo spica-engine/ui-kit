@@ -19,7 +19,10 @@ import { useDrag } from "./useDrag";
 import styles from "./ColorPicker.module.scss";
 import Select from "@molecules/select/Select";
 import Input from "@atoms/input/Input";
-import { Button, FlexElement, Popover } from "index.export";
+import Button from "@atoms/button/Button";
+import FlexElement from "@atoms/flex-element/FlexElement";
+import Popover from "@atoms/popover/Popover";
+import { cx } from "@utils/cx";
 
 const formatColor = (color: ColorValue, format: ColorFormat): string => {
   switch (format) {
@@ -52,6 +55,9 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
   const [inputValue, setInputValue] = useState("");
   const [inputError, setInputError] = useState(false);
   const [alphaValue, setAlphaValue] = useState("100");
+  const [hexValue, setHexValue] = useState("");
+  const [hexError, setHexError] = useState(false);
+  const hexFocusedRef = useRef(false);
 
   const initialColor = useMemo(() => {
     const colorString = value ?? defaultValue;
@@ -76,6 +82,11 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 
   useEffect(() => {
     setInputValue(formatColor(color, currentFormat));
+    // Don't overwrite what the user is typing in the HEX field.
+    if (!hexFocusedRef.current) {
+      setHexValue(color.hex);
+      setHexError(false);
+    }
     setAlphaValue(Math.round(color.rgb.a * 100).toString());
   }, [color, currentFormat]);
 
@@ -273,6 +284,25 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
     }
   };
 
+  // Dedicated HEX field (shown when the main field edits RGB/HSL).
+  const handleHexChange = (raw: string) => {
+    setHexValue(raw);
+    const value = raw.trim().startsWith("#") ? raw.trim() : `#${raw.trim()}`;
+    const rgb = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)
+      ? hexToRgb(value)
+      : null;
+    if (!rgb) {
+      setHexError(!!raw.trim());
+      return;
+    }
+    setHexError(false);
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    const newColor: ColorValue = { hex: toHex(rgb), rgb, hsl: { ...hsl, a: rgb.a } };
+    setColor(newColor);
+    setHsv(colorToHsv(newColor));
+    onChange?.(newColor);
+  };
+
   const handleAlphaInputChange = (value: string) => {
     setAlphaValue(value);
     const numValue = Number.parseFloat(value);
@@ -363,7 +393,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
   return (
     <Popover
       content={
-        <FlexElement gap={5} direction="vertical">
+          <FlexElement gap={8} direction="vertical" className={styles.panel}>
           <div
             ref={(el) => {
               svPanelRef.current = el;
@@ -443,7 +473,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 
             <Input
               type="text"
-              className={`${styles.colorInput} ${inputError ? styles.error : ""}`}
+              className={cx(styles.colorInput, inputError && styles.error)}
               value={inputValue}
               onChange={(e) => handleInputChange(e.target.value)}
               onBlur={handleInputBlur}
@@ -462,17 +492,49 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
                 dimensionY={32}
                 dimensionX={30}
               />
-              <span>%</span>
+              <span aria-hidden="true">%</span>
             </FlexElement>
           </FlexElement>
+
+          {currentFormat !== "hex" && (
+            <FlexElement gap={5} direction="horizontal" dimensionX="fill" alignment="leftCenter">
+              <label className={styles.hexLabel} htmlFor={`${id ?? "color-picker"}-hex`}>
+                HEX
+              </label>
+              <Input
+                id={`${id ?? "color-picker"}-hex`}
+                type="text"
+                className={cx(styles.colorInput, hexError && styles.error)}
+                value={hexValue}
+                onChange={(e) => handleHexChange(e.target.value)}
+                onFocus={() => {
+                  hexFocusedRef.current = true;
+                }}
+                onBlur={() => {
+                  hexFocusedRef.current = false;
+                  setHexValue(color.hex);
+                  setHexError(false);
+                }}
+                aria-invalid={hexError}
+                spellCheck={false}
+                dimensionY={32}
+                dimensionX="fill"
+              />
+            </FlexElement>
+          )}
         </FlexElement>
       }
       open={isOpen}
       onClose={() => setIsOpen(false)}
       arrow={true}
-      placement="bottom"
+      placement={placement}
       containerProps={{ alignment: "leftCenter", ...containerProps }}
-      contentProps={contentProps}
+      contentProps={{
+        role: "dialog",
+        "aria-label": "Color picker",
+        ...contentProps,
+        className: cx(styles.popoverContent, contentProps?.className),
+      }}
     >
       <Button
         variant="text"
@@ -480,7 +542,9 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
         disabled={disabled}
-        aria-label="Open color picker"
+        // The accessible name must contain the visible code (WCAG 2.5.3).
+        aria-label={showCode ? `Color ${displayValue}` : `Color ${color.hex}, open color picker`}
+        title="Open color picker"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         id={id}
@@ -489,7 +553,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
         containerProps={{ dimensionX: "fill" }}
       >
         {showSwatch && (
-          <div className={styles.swatch}>
+          <div className={styles.swatch} aria-hidden="true">
             <div className={styles.swatchColor} style={swatchStyle} />
           </div>
         )}

@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Renders children into `document.body`, locks body scroll while mounted and registers with the LayerManager so `onClickOutside` fires for the top-most layer only.",
+          "Renders children into `document.body` and registers with the LayerManager so `onClickOutside` fires for the top-most layer only. Content rendered inside the portal counts as inside. `lockScroll` (opt-in, ref-counted) locks body scroll while mounted.",
       },
     },
   },
@@ -62,10 +62,50 @@ export const Default: Story = {
     const content = await screen.findByText("Rendered in document.body");
     // Rendered outside the story root.
     await expect(canvasElement.contains(content)).toBe(false);
-    await expect(document.body.style.overflow).toBe("hidden");
+    // Scroll lock is opt-in: a plain portal (dropdown/popover/toast) does not lock the page.
+    await expect(document.body.style.overflow).not.toBe("hidden");
+    // Mousedown on the portal's own content is NOT an outside click.
+    await userEvent.click(content);
+    await expect(args.onClickOutside).not.toHaveBeenCalled();
     await userEvent.pointer({ keys: "[MouseLeft]", target: document.body, coords: { x: 600, y: 400 } });
     await waitFor(() => expect(args.onClickOutside).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText("Rendered in document.body")).not.toBeInTheDocument());
-    await expect(document.body.style.overflow).not.toBe("hidden");
+  },
+};
+
+/** `lockScroll` is ref-counted: nested locking portals restore the original overflow only at the end. */
+export const LockScrollNested: Story = {
+  render: function Render() {
+    const [outer, setOuter] = useState(false);
+    const [inner, setInner] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOuter((o) => !o)}>Toggle outer</Button>
+        <Button onClick={() => setInner((o) => !o)}>Toggle inner</Button>
+        {outer && (
+          <Portal lockScroll>
+            <span />
+          </Portal>
+        )}
+        {inner && (
+          <Portal lockScroll>
+            <span />
+          </Portal>
+        )}
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const before = document.body.style.overflow;
+    canvas.getByRole("button", { name: "Toggle outer" }).click();
+    await waitFor(() => expect(document.body.style.overflow).toBe("hidden"));
+    canvas.getByRole("button", { name: "Toggle inner" }).click();
+    canvas.getByRole("button", { name: "Toggle outer" }).click();
+    // Inner portal still mounted: still locked.
+    await waitFor(() => expect(document.querySelectorAll("[data-portal]").length).toBe(1));
+    await expect(document.body.style.overflow).toBe("hidden");
+    canvas.getByRole("button", { name: "Toggle inner" }).click();
+    await waitFor(() => expect(document.body.style.overflow).toBe(before));
   },
 };

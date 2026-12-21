@@ -2,30 +2,67 @@
 
 .option {
   cursor: pointer;
-  padding: var(--spacing-9) var(--spacing-12);
+  // min-height instead of a fixed height: a fixed 36px + padding clipped descenders.
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: var(--spacing-7) var(--spacing-12);
+  border-radius: var(--radius-sm);
 
-  &:not(.disabled):hover {
+  &:not(.disabled):hover,
+  &.active {
     background: var(--color-surface-2);
   }
 
   &.selected {
     background: var(--color-surface-2);
+    font-weight: 500;
   }
 
   &.disabled {
-    cursor: default;
+    cursor: not-allowed;
     opacity: var(--opacity-disabled);
   }
 
   .displayer {
     @include mixins.textEllipsis(1);
+    line-height: 1.4;
   }
 
   .description {
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
-    flex-shrink: 0;
+    // The suffix slot around it is capped at half the row; long descriptions end in an ellipsis.
+    min-width: 0;
     white-space: nowrap;
-    padding-right: var(--spacing-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline-end: var(--spacing-4);
+  }
+
+  .box {
+    @include mixins.flexCenter;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border: 1px solid var(--color-text-muted);
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+
+    &::after {
+      content: "✓";
+      font-size: var(--font-size-sm);
+      line-height: 1;
+      color: white;
+      opacity: 0;
+    }
+
+    &.boxChecked {
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
+
+      &::after {
+        opacity: 1;
+      }
+    }
   }
 }

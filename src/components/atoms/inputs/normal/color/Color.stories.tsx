@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import ColorInput from "./Color";
 
 const meta = {
@@ -15,14 +15,6 @@ const meta = {
     label: { control: "text" },
     value: { control: "color" },
     description: { control: "text" },
-  },
-  parameters: {
-    a11y: {
-      // KNOWN BUG: <input type="color"> in atoms/color/Color.tsx has no label (axe "label");
-      // the visible label is a plain Text inside BaseInput, not associated with the input.
-      // Also field label text fails color-contrast. Kept visible as "todo".
-      test: "todo",
-    },
   },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
@@ -47,12 +39,36 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
     const input = canvasElement.querySelector('input[type="color"]') as HTMLInputElement;
+    // The swatch is named by the visible label.
+    await expect(input).toHaveAccessibleName("Brand color");
     await expect(input).toHaveValue("#1a2448");
     // Native colour dialogs can't be driven; dispatch the change directly.
     fireEvent.input(input, { target: { value: "#ff0000" } });
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith("#ff0000"));
-    await expect(within(canvasElement).getByText("#ff0000")).toBeInTheDocument();
+    await expect(canvas.getByRole("textbox", { name: "Brand color hex value" })).toHaveValue("#ff0000");
+  },
+};
+
+/** Hex values can be typed (3 or 6 digits, with or without "#"). */
+export const HexEntry: Story = {
+  play: async ({ canvasElement, args }) => {
+    const hex = within(canvasElement).getByRole("textbox", { name: "Brand color hex value" });
+    await userEvent.clear(hex);
+    await userEvent.type(hex, "0f0");
+    await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith("#00ff00"));
+    const swatch = canvasElement.querySelector('input[type="color"]') as HTMLInputElement;
+    await expect(swatch).toHaveValue("#00ff00");
+  },
+};
+
+/** An empty value never reaches `<input type="color">` as "" (browser warning). */
+export const EmptyValue: Story = {
+  args: { value: "" },
+  play: async ({ canvasElement }) => {
+    const swatch = canvasElement.querySelector('input[type="color"]') as HTMLInputElement;
+    await expect(swatch.getAttribute("value")).toBe("#000000");
   },
 };
 

@@ -92,7 +92,7 @@ export const FixedAndNonResizableColumns: Story = {
 export const ResizeColumn: Story = {
   args: { onRowClick: undefined },
   play: async ({ canvasElement }) => {
-    const nameHeader = within(canvasElement).getByRole("columnheader", { name: "Name" });
+    const nameHeader = within(canvasElement).getByRole("columnheader", { name: /^Name/ });
     const resizer = nameHeader.querySelector('[class*="thResizer"]') as HTMLElement;
     const col = canvasElement.querySelectorAll("col")[1] as HTMLElement;
     await expect(col.style.width).toBe("180px");
@@ -113,7 +113,7 @@ export const InteractiveCells: Story = {
         key: "select",
         header: "Select",
         width: "80px",
-        renderCell: () => <Checkbox onChange={onToggle} />,
+        renderCell: ({ row }) => <Checkbox aria-label={`Select ${row.name}`} onChange={onToggle} />,
       },
       ...columns.slice(1),
       {
@@ -138,5 +138,32 @@ export const InteractiveCells: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getAllByRole("button", { name: "Edit" })[2]);
     await expect(args.onRowClick).toHaveBeenCalledWith(expect.objectContaining({ row: users[2], rowIndex: -1 }));
+    // Row checkboxes are named.
+    await expect(canvas.getByRole("checkbox", { name: `Select ${users[0].name}` })).toBeInTheDocument();
+  },
+};
+
+/** Clickable rows are focusable and activated with Enter. */
+export const KeyboardRowActivation: Story = {
+  play: async ({ canvasElement, args }) => {
+    const rows = within(canvasElement).getAllByRole("row");
+    rows[2].focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onRowClick).toHaveBeenCalledWith(expect.objectContaining({ rowIndex: 1 }));
+  },
+};
+
+/** The column resizer is a focusable separator: arrow keys resize the column. */
+export const KeyboardResize: Story = {
+  args: { onRowClick: undefined },
+  play: async ({ canvasElement }) => {
+    const resizer = within(canvasElement).getByRole("separator", { name: "Resize Name column" });
+    const col = canvasElement.querySelectorAll("col")[1] as HTMLElement;
+    await expect(col.style.width).toBe("180px");
+    resizer.focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await waitFor(() => expect(col.style.width).toBe("200px"));
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(col.style.width).toBe("190px"));
   },
 };

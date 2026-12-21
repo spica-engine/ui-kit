@@ -14,7 +14,7 @@ const meta = {
     label: { control: "text" },
     onChange: {
       description:
-        "Fired on click of the whole row. Note: receives the MouseEvent cast as a ChangeEvent; read the new state from your own `checked` value.",
+        "Fired when the checkbox is toggled (click anywhere on the row, the label, or Space when focused). Receives the native change event: `e.target.checked` is the new state.",
     },
   },
   // Controlled: the component is fully controlled, so toggle state here.
@@ -25,7 +25,7 @@ const meta = {
         {...args}
         checked={checked}
         onChange={(e) => {
-          setChecked((c) => !c);
+          setChecked(e.target.checked);
           args.onChange?.(e);
         }}
       />
@@ -36,19 +36,44 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// KNOWN BUG: the native <input type="checkbox"> is `display: none` (Checkbox.module.scss) and the
-// visible label text is not associated with it, so the control is not in the accessibility tree
-// and cannot be focused/toggled with the keyboard. Queries below therefore need `hidden: true`.
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const box = canvas.getByRole("checkbox", { hidden: true });
+    // The visible label is associated with the (visually hidden) native input.
+    const box = canvas.getByRole("checkbox", { name: "Accept terms" });
     await expect(box).not.toBeChecked();
     await userEvent.click(canvas.getByText("Accept terms"));
     await expect(args.onChange).toHaveBeenCalledTimes(1);
+    const event = (args.onChange as ReturnType<typeof fn>).mock.lastCall?.[0];
+    await expect(event.target).toBe(box);
+    await expect(event.target.checked).toBe(true);
     await expect(box).toBeChecked();
     await userEvent.click(canvas.getByText("Accept terms"));
     await expect(box).not.toBeChecked();
+  },
+};
+
+/** Keyboard: Tab focuses the native checkbox, Space toggles it. */
+export const Keyboard: Story = {
+  play: async ({ canvasElement, args }) => {
+    const box = within(canvasElement).getByRole("checkbox", { name: "Accept terms" });
+    await userEvent.tab();
+    await expect(box).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await expect(box).toBeChecked();
+  },
+};
+
+/** Clicking anywhere on the row (not only the label) toggles too. */
+export const RowClick: Story = {
+  args: { dimensionX: 300 },
+  play: async ({ canvasElement, args }) => {
+    const box = within(canvasElement).getByRole("checkbox");
+    const row = box.closest("[class*='container']") as HTMLElement;
+    await userEvent.click(row);
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await expect(box).toBeChecked();
   },
 };
 
@@ -57,19 +82,16 @@ export const Checked: Story = { args: { checked: true } };
 export const Indeterminate: Story = {
   args: { indeterminate: true },
   play: async ({ canvasElement }) => {
-    const box = within(canvasElement).getByRole("checkbox", { hidden: true }) as HTMLInputElement;
+    const box = within(canvasElement).getByRole("checkbox") as HTMLInputElement;
     await expect(box.indeterminate).toBe(true);
   },
 };
 
-// KNOWN BUG: disabled state is rendered with opacity on the whole row; since the real input is
-// hidden, axe cannot tell the text belongs to a disabled control and reports color-contrast.
 export const Disabled: Story = {
   args: { disabled: true },
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("checkbox", { hidden: true })).toBeDisabled();
+    await expect(canvas.getByRole("checkbox")).toBeDisabled();
     await userEvent.click(canvas.getByText("Accept terms"), { pointerEventsCheck: 0 });
     await expect(args.onChange).not.toHaveBeenCalled();
   },
@@ -77,7 +99,12 @@ export const Disabled: Story = {
 
 export const DisabledChecked: Story = {
   args: { disabled: true, checked: true },
-  parameters: { a11y: { test: "todo" } }, // KNOWN BUG: see Disabled
 };
 
-export const WithoutLabel: Story = { args: { label: undefined } };
+/** Without a visible label pass `aria-label`: it is forwarded to the native input. */
+export const WithoutLabel: Story = {
+  args: { label: undefined, "aria-label": "Select row" } as never,
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("checkbox", { name: "Select row" })).toBeInTheDocument();
+  },
+};

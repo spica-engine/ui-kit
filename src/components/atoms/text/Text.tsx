@@ -2,6 +2,7 @@ import { FC, HTMLAttributes, memo, RefObject } from "react";
 import styles from "./Text.module.scss";
 import { TypeFlexDimension } from "@utils/interface";
 import { useFlexStyles } from "custom-hooks/useFlexStyles";
+import { cx } from "@utils/cx";
 
 export type TypeText = {
   variant?: "primary" | "secondary" | "danger";
@@ -31,7 +32,7 @@ const Text: FC<TypeText> = ({
     <span
       ref={ref}
       {...props}
-      className={`${props.className} ${styles.text} ${variantClass} ${sizeClass} ${classes}`}
+      className={cx(props.className, styles.text, variantClass, sizeClass, classes)}
       style={{ ...inlineStyles, ...props.style }}
     >
       {children}

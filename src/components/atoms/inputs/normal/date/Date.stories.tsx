@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import DateInput from "./Date";
 
 const meta = {
@@ -15,11 +15,7 @@ const meta = {
     value: { control: "date" },
     description: { control: "text" },
     placeholder: { control: "text" },
-    datePickerProps: { control: "object", description: "Forwarded to antd DatePicker (showTime, disabled, …)" },
-  },
-  parameters: {
-    // KNOWN BUG: field label text fails color-contrast (shared token issue).
-    a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } },
+    datePickerProps: { control: "object", description: "Forwarded to DatePicker (showTime, format, disabled, …)" },
   },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
@@ -44,27 +40,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const input = within(canvasElement).getByPlaceholderText("Enter Published at");
-    await userEvent.click(input);
-    // antd renders the calendar in a popup attached to <body>; pick today's cell.
-    const today = await waitFor(() => {
-      const cell = document.querySelector(".ant-picker-cell-today .ant-picker-cell-inner");
-      if (!cell) throw new Error("calendar not open");
-      return cell as HTMLElement;
-    });
-    await userEvent.click(today);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /^Published at/ }));
+    const dialog = await waitFor(() => screen.getByRole("dialog"));
+    await userEvent.click(within(dialog).getByRole("button", { current: "date" }));
     await waitFor(() => expect(args.onChange).toHaveBeenCalled());
     const date = (args.onChange as ReturnType<typeof fn>).mock.lastCall?.[0] as Date;
     await expect(date.toDateString()).toBe(new Date().toDateString());
-    // Let antd finish closing its calendar popup before axe runs: the popup's own header
-    // buttons (antd internals) fail label-content-name-mismatch.
-    await waitFor(
-      () =>
-        expect(
-          document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
-        ).toBeNull(),
-      { timeout: 3000 }
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
 };
 
@@ -80,7 +62,7 @@ export const WithTime: Story = {
   args: { datePickerProps: { showTime: true } },
 };
 
-/** A non-date string value is rendered as a tag with a clear button. */
+/** A non-date string value is shown as is, with a clear button. */
 export const StringValue: Story = {
   args: { value: "now" },
   play: async ({ canvasElement }) => {
@@ -88,17 +70,19 @@ export const StringValue: Story = {
   },
 };
 
-/**
- * KNOWN BUG (Date.tsx:59): the clear icon calls handleOnChange("") which emits
- * `new Date("")` — an Invalid Date — instead of null/undefined. Excluded from tests.
- */
-export const ClearEmitsInvalidDateKnownBug: Story = {
-  tags: ["!test"],
+/** Clearing emits `null` (not an Invalid Date). */
+export const ClearEmitsNull: Story = {
   args: { value: "now" },
   play: async ({ canvasElement, args }) => {
-    const clear = canvasElement.querySelector('[aria-label="close-circle"]') as HTMLElement;
-    await userEvent.click(clear);
-    const emitted = (args.onChange as ReturnType<typeof fn>).mock.lastCall?.[0] as Date;
-    await expect(Number.isNaN(emitted.getTime())).toBe(false);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Clear date" }));
+    await expect(args.onChange).toHaveBeenLastCalledWith(null);
+  },
+};
+
+/** An empty value shows the placeholder (not today's date). */
+export const Empty: Story = {
+  args: { value: undefined },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("Enter Published at")).toBeInTheDocument();
   },
 };

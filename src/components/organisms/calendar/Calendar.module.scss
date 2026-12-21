@@ -1,0 +1,215 @@
+.calendar {
+  --cell: var(--size-rail-btn);
+
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-15);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--spacing-10);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+}
+
+// A month is exactly seven cells wide, so a long caption can never widen it.
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-7);
+  width: calc(var(--cell) * 7);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-5);
+  min-width: 0;
+}
+
+.caption {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nav,
+.navSpacer {
+  flex-shrink: 0;
+  width: var(--cell);
+  height: var(--cell);
+}
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+}
+
+// Chevrons point the way the months move: mirrored in right-to-left.
+.navIcon:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.grid {
+  width: calc(var(--cell) * 7);
+  border-collapse: collapse;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.weekday {
+  width: var(--cell);
+  height: calc(var(--cell) * 0.75);
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell {
+  padding: 0;
+  padding-block: var(--spacing-1);
+  text-align: center;
+  background-clip: content-box;
+
+  // The range band runs behind the days; it is rounded at both ends.
+  &.inRange,
+  &.inPreview {
+    background-color: var(--color-accent-subtle-2);
+  }
+
+  &.inPreview:not(.inRange) {
+    background-color: var(--color-accent-subtle);
+  }
+
+  &.rangeStart {
+    border-start-start-radius: var(--radius-full);
+    border-end-start-radius: var(--radius-full);
+  }
+
+  &.rangeEnd {
+    border-start-end-radius: var(--radius-full);
+    border-end-end-radius: var(--radius-full);
+  }
+}
+
+// Day numbers are short; anything longer (big fonts, odd numerals) is clipped, never spilled.
+.day {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  width: var(--cell);
+  height: var(--cell);
+  line-height: var(--cell);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+button.day {
+  cursor: pointer;
+
+  &:hover:not(.selected, .disabled) {
+    background: var(--color-surface-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+}
+
+.outside {
+  color: var(--color-text-muted);
+}
+
+.today {
+  font-weight: var(--font-weight-semibold);
+
+  // A dot under the number marks today.
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-end: var(--spacing-2);
+    inset-inline-start: 50%;
+    width: 4px;
+    height: 4px;
+    margin-inline-start: -2px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent-text);
+  }
+}
+
+button.selected {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-semibold);
+
+  &::after {
+    background: var(--color-on-accent);
+  }
+}
+
+button.disabled {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .day {
+    transition: none;
+  }
+}

@@ -1,0 +1,75 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-9);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+
+// Presets read as one segmented control.
+.presets {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: var(--spacing-1);
+  gap: var(--spacing-1);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.preset {
+  padding: var(--spacing-3) var(--spacing-9);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+
+  &.active {
+    background: var(--color-surface);
+    color: var(--color-accent-text);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-5);
+  min-width: 0;
+}
+
+.input {
+  min-width: 0;
+  padding: var(--spacing-3) var(--spacing-7);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-base);
+  color-scheme: light dark;
+  outline: none;
+
+  &:focus {
+    border-color: var(--color-accent);
+  }
+}
+
+.separator {
+  color: var(--color-text-muted);
+}

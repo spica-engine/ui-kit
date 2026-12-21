@@ -27,14 +27,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    const input = within(canvasElement).getByRole("textbox", { name: "Fruit" });
+    const input = within(canvasElement).getByRole("combobox", { name: "Fruit" });
     await userEvent.click(input);
     // Menu opens with every option
     await waitFor(() => expect(screen.getByText("Blueberry")).toBeInTheDocument());
-    // skipClick: clicking the input again toggles the menu closed.
-    // KNOWN BUG (Input.tsx local value + debounced onChange): keystrokes typed before the parent
-    // echoes back the previous value are lost, so type with a small per-key delay.
-    await userEvent.type(input, "ap", { skipClick: true, delay: 50 });
+    // Clicking the input again keeps it open (no toggle-close); fast typing keeps every key.
+    await userEvent.type(input, "ap");
+    await expect(screen.getByRole("listbox")).toBeInTheDocument();
     await expect(input).toHaveValue("ap");
     await waitFor(() => expect(screen.queryByText("Banana")).not.toBeInTheDocument());
     await expect(screen.getByText("Apple")).toBeInTheDocument();
@@ -46,9 +45,8 @@ export const Default: Story = {
 };
 
 /**
- * Controlled usage. `inputProps.onChange` is called with the raw event while typing,
- * but with the selected **string** when an option is picked (see KNOWN BUG in the
- * `Controlled` play function).
+ * Controlled usage. `inputProps.onChange` gets the change event while typing and an
+ * event-like `{ target: { value } }` when an option is picked; filtering keeps working.
  */
 export const Controlled: Story = {
   args: { inputProps: { "aria-label": "Fruit", onChange: fn() } },
@@ -61,8 +59,7 @@ export const Controlled: Story = {
           ...args.inputProps,
           value,
           onChange: (e) => {
-            const v = typeof e === "string" ? e : e.target.value;
-            setValue(v);
+            setValue(e.target.value);
             args.inputProps?.onChange?.(e);
           },
         }}
@@ -70,12 +67,26 @@ export const Controlled: Story = {
     );
   },
   play: async ({ canvasElement, args }) => {
-    const input = within(canvasElement).getByRole("textbox", { name: "Fruit" });
-    await userEvent.click(input);
-    await userEvent.click(await screen.findByText("Cherry"));
-    // KNOWN BUG: onChange is typed as ChangeEventHandler but receives a plain string on selection.
-    await expect(args.inputProps?.onChange).toHaveBeenCalledWith("Cherry");
+    const input = within(canvasElement).getByRole("combobox", { name: "Fruit" });
+    // A consumer onChange no longer replaces the internal filtering.
+    await userEvent.type(input, "ch");
+    await waitFor(() => expect(screen.queryByText("Apple")).not.toBeInTheDocument());
+    await userEvent.click(await screen.findByRole("option", { name: "Cherry" }));
+    const last = (args.inputProps?.onChange as ReturnType<typeof fn>).mock.lastCall?.[0];
+    await expect(last.target.value).toBe("Cherry");
     await expect(input).toHaveValue("Cherry");
+  },
+};
+
+/** Keyboard: ArrowDown highlights options, Enter picks the highlighted one. */
+export const Keyboard: Story = {
+  args: { onSelect: fn() },
+  play: async ({ canvasElement, args }) => {
+    const input = within(canvasElement).getByRole("combobox", { name: "Fruit" });
+    await userEvent.type(input, "b");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    await expect(args.onSelect).toHaveBeenCalledWith("Blueberry");
+    await expect(input).toHaveValue("Blueberry");
   },
 };
 
@@ -87,7 +98,7 @@ export const PlacementTop: Story = {
 export const Disabled: Story = {
   args: { inputProps: { "aria-label": "Fruit", disabled: true, placeholder: "Disabled" } },
   play: async ({ canvasElement }) => {
-    const input = within(canvasElement).getByRole("textbox", { name: "Fruit" });
+    const input = within(canvasElement).getByRole("combobox", { name: "Fruit" });
     await expect(input).toBeDisabled();
     await userEvent.click(input, { pointerEventsCheck: 0 });
     await expect(screen.queryByText("Apple")).not.toBeInTheDocument();

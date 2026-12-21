@@ -53,6 +53,7 @@ const config: StorybookConfig = {
           "chartjs-plugin-annotation",
           "chartjs-adapter-date-fns",
           "antd",
+          "antd/es/date-picker/locale/en_US",
           "dayjs",
           "formik",
           "react-dropzone",

@@ -84,7 +84,7 @@ const NotificationContainer: FC<NotificationContainerProps> = ({
 
   return (
     <div
-      className={`${styles.notificationContainer} ${styles[placement]}`}
+      className={styles.notificationContainer}
       style={getPositionStyles()}
     >
       {notifications

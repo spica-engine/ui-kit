@@ -36,11 +36,6 @@ const meta = {
   title: "Organisms/MenuGroup",
   component: MenuGroup,
   args: { options, showDivider: true },
-  parameters: {
-    // KNOWN BUG: section labels use #9ca3af on white (2.53:1, axe color-contrast). The red
-    // "Delete" text button (#ef4444 on white, 3.76:1) also fails.
-    a11y: { test: "todo" },
-  },
   argTypes: {
     showDivider: { control: "boolean" },
     dimensionX: { control: "number" },

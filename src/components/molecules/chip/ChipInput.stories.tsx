@@ -19,13 +19,6 @@ const meta = {
     allowDuplicateValues: { control: "boolean" },
     valueType: { control: "inline-radio", options: ["string", "number"] },
   },
-  parameters: {
-    a11y: {
-      // KNOWN BUG (atoms/chip/Chip.tsx:44): the chip delete <Button> renders only an icon and has
-      // no aria-label -> axe "button-name" as soon as a chip is present.
-      test: "todo",
-    },
-  },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -47,24 +40,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * Types one character at a time, waiting for each to settle. Typing fast drops characters
- * (KNOWN BUG in atoms/input/Input.tsx: setTimeout-based onChange + value->localValue re-sync),
- * e.g. "alpha" becomes "apa".
- */
+/** Types at full speed (no characters are dropped) and presses Enter. */
 const typeAndEnter = async (input: HTMLElement, text: string) => {
-  for (let i = 0; i < text.length; i++) {
-    await userEvent.type(input, text[i]);
-    await waitFor(() => expect(input).toHaveValue(text.slice(0, i + 1)));
-    await new Promise((r) => setTimeout(r, 10));
-  }
+  await userEvent.type(input, text);
+  await expect(input).toHaveValue(text);
   await userEvent.keyboard("{Enter}");
 };
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const input = canvas.getByPlaceholderText("Add a tag and press Enter");
+    const input = canvas.getByRole("textbox", { name: "Add a tag and press Enter" });
+    // No spurious onChange on mount.
+    await expect(args.onChange).not.toHaveBeenCalled();
     await typeAndEnter(input, "alpha");
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["alpha"]));
     await expect(canvas.getByText("alpha")).toBeInTheDocument();
@@ -77,9 +65,9 @@ export const Populated: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("frontend")).toBeInTheDocument();
-    // Delete the first chip.
-    const deleteButtons = canvas.getAllByRole("button");
-    await userEvent.click(deleteButtons[0]);
+    await expect(args.onChange).not.toHaveBeenCalled();
+    // Delete the first chip (named delete button).
+    await userEvent.click(canvas.getByRole("button", { name: "Remove design" }));
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["frontend", "a11y"]));
   },
 };

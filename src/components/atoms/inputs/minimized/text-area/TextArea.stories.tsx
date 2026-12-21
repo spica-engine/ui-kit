@@ -21,9 +21,6 @@ const meta = {
     focusedRows: { control: { type: "number", min: 1 } },
     cols: { control: { type: "number", min: 1 } },
   },
-  // KNOWN BUG: <textarea> has no accessible name (axe "label") and the clear button is
-  // icon-only without aria-label (axe "button-name"); the component offers no prop for either.
-  parameters: { a11y: { test: "todo" } },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -51,7 +48,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const textarea = within(canvasElement).getByRole("textbox") as HTMLTextAreaElement;
+    const textarea = within(canvasElement).getByRole("textbox", { name: "Text" }) as HTMLTextAreaElement;
     await expect(textarea.rows).toBe(2);
     await userEvent.click(textarea);
     await expect(args.onFocus).toHaveBeenCalledWith(true);
@@ -71,7 +68,7 @@ export const Empty: Story = { args: { value: "" } };
 export const Clear: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button"));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear text" }));
     await expect(args.onClear).toHaveBeenCalledTimes(1);
     await expect(canvas.getByRole("textbox")).toHaveValue("");
   },

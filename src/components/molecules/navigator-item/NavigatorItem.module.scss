@@ -7,6 +7,15 @@
   font-family: var(--font-sans);
   border-radius: var(--radius-md);
   transition: background var(--transition-fast), color var(--transition-fast);
+  .label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: start;
+    line-height: 1.4;
+  }
 
   .suffixButton {
     border: 0;
@@ -30,7 +39,7 @@
 
   &.active {
     background: var(--color-accent-subtle);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     font-weight: var(--font-weight-medium);
 
     .suffixButton {

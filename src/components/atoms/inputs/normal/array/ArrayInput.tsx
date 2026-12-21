@@ -1,4 +1,5 @@
-import { FC, memo, useMemo, useEffect } from "react";
+import { FC, memo, useMemo, useEffect, useId } from "react";
+import { cx } from "@utils/cx";
 import styles from "./ArrayInput.module.scss";
 import Icon from "@atoms/icon/Icon";
 import InputHeader from "@atoms/input-header/InputHeader";
@@ -74,7 +75,7 @@ const ArrayItemRow: FC<TypeArrayItemRowProps> = ({
         disabled={!canDelete}
         style={!canDelete ? { visibility: "hidden" } : undefined}
       >
-        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+ <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
@@ -98,6 +99,9 @@ const ArrayInput: FC<TypeArrayInput> = ({
   minItems = 1,
   ...props
 }) => {
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const helperId = `${uid}-helper`;
   const effectiveMin = Math.max(1, minItems ?? 1);
   const canAddMore = !maxItems || !value || value.length < maxItems;
   const canDelete = !value || value.length > effectiveMin;
@@ -128,16 +132,21 @@ const ArrayInput: FC<TypeArrayInput> = ({
       direction="vertical"
       dimensionX="fill"
       {...props}
-      className={`${props.className ?? ""} ${styles.container}`}
+      className={cx(props.className, styles.container)}
     >
       {title && (
         <InputHeader
           className={styles.inputHeader}
           prefix={{ children: <Icon name="ballot" className={styles.icon} /> }}
-          root={{ children: <Text variant="secondary">{title}</Text> }}
+          root={{ children: <Text variant="secondary" id={titleId}>{title}</Text> }}
         />
       )}
-      <div className={styles.wrap}>
+      <div
+        className={styles.wrap}
+        role="group"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={errorMessage || description ? helperId : undefined}
+      >
         {value?.map((_, index) => (
           <ArrayItemRow
             key={index}
@@ -153,7 +162,7 @@ const ArrayInput: FC<TypeArrayInput> = ({
         ))}
         {canAddMore ? (
           <button className={styles.addBtn} onClick={handleCreateNewItem} type="button">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+ <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
@@ -167,13 +176,14 @@ const ArrayInput: FC<TypeArrayInput> = ({
         alignment="leftCenter"
         dimensionX="fill"
         {...helperTextContainerProps}
-        className={`${styles.helperText} ${helperTextContainerProps?.className ?? ""}`}
+        className={cx(styles.helperText, helperTextContainerProps?.className)}
       >
         <Text
           {...helperTextProps}
           size="small"
           variant={errorMessage ? "danger" : "secondary"}
-          className={`${helperTextProps?.className ?? ""}`}
+          className={helperTextProps?.className}
+          id={helperId}
         >
           {errorMessage || description}
         </Text>

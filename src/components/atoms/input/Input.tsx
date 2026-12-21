@@ -1,10 +1,24 @@
-import { memo, useState, FC, RefObject, InputHTMLAttributes, useEffect } from "react";
+import {
+  memo,
+  useState,
+  FC,
+  RefObject,
+  InputHTMLAttributes,
+  useEffect,
+  useRef,
+  useCallback,
+  ChangeEvent,
+} from "react";
 import styles from "./Input.module.scss";
-import { useDebounce } from "custom-hooks/useDebounce";
 import { TypeFlexDimension } from "@utils/interface";
 import { useFlexStyles } from "custom-hooks/useFlexStyles";
+import { cx } from "@utils/cx";
 
 export type TypeInput = {
+  /**
+   * Delay (ms) before `onChange` is called. When omitted (or 0) `onChange` is called
+   * synchronously with the real React change event.
+   */
   debounceDelay?: number;
   ref?: RefObject<HTMLInputElement | null>;
 } & InputHTMLAttributes<HTMLInputElement> &
@@ -19,28 +33,38 @@ const Input: FC<TypeInput> = ({
   onChange,
   ...props
 }) => {
+  const isControlled = value !== undefined;
   const [localValue, setLocalValue] = useState(value);
+  // True while a debounced onChange has not been flushed to the parent yet.
+  const pendingRef = useRef(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
+    // Don't overwrite newer keystrokes with a stale parent value while a change is pending.
+    if (pendingRef.current) return;
     setLocalValue(value);
   }, [value]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setLocalValue(value);
-    debouncedOnChange(e);
-  };
+  useEffect(() => () => clearTimeout(timeoutRef.current), []);
 
-  const debouncedOnChange = useDebounce(
-    ((event: React.ChangeEvent<HTMLInputElement>) =>
-      onChange?.({
-        ...event,
-        target: {
-          ...event.target,
-          value: event.target.value,
-        },
-      })) as (...args: unknown[]) => unknown,
-    { delay: debounceDelay }
+  const handleChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      setLocalValue(e.target.value);
+      if (!debounceDelay || debounceDelay <= 0) {
+        onChangeRef.current?.(e);
+        return;
+      }
+      pendingRef.current = true;
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => {
+        pendingRef.current = false;
+        // React 17+ no longer pools events, so the real event can be passed later.
+        onChangeRef.current?.(e);
+      }, debounceDelay);
+    },
+    [debounceDelay]
   );
 
   const { classes, inlineStyles } = useFlexStyles<TypeFlexDimension>({
@@ -51,10 +75,10 @@ const Input: FC<TypeInput> = ({
   return (
     <input
       ref={ref}
-      value={localValue}
-      onChange={handleChange}
       {...props}
-      className={`${props.className} ${styles.input} ${classes}`}
+      value={isControlled ? (localValue ?? "") : undefined}
+      onChange={handleChange}
+      className={cx(props.className, styles.input, classes)}
       style={{ ...inlineStyles, ...props.style }}
     />
   );

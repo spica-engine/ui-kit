@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { useState } from "react";
 import Timeline from "./Timeline";
 
 const to = new Date("2026-01-01T12:00:00Z");
@@ -35,24 +36,54 @@ const meta = {
     data: { control: "object" },
   },
   decorators: [(Story) => <div style={{ width: 700, height: 260 }}><Story /></div>],
-  parameters: {
-    // KNOWN BUG: from/to date labels are #3b82f6 on white (3.67:1, axe color-contrast) and the
-    // chart <canvas> has no accessible name/fallback (axe role-img-alt / canvas title).
-    a11y: { test: "todo" },
-  },
 } satisfies Meta<typeof Timeline>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // KNOWN BUG (also): the pan buttons contain only chevron icons and have no accessible name (axe button-name).
   play: async ({ canvasElement, args }) => {
-    const buttons = within(canvasElement).getAllByRole("button");
-    await userEvent.click(buttons[0]);
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Pan left" }));
     await expect(args.onPan).toHaveBeenCalledWith("left", expect.any(Number));
-    await userEvent.click(buttons[buttons.length - 1]);
+    await userEvent.click(canvas.getByRole("button", { name: "Pan right" }));
     await expect(args.onPan).toHaveBeenLastCalledWith("right", expect.any(Number));
+    await expect(canvas.getByRole("img", { name: /^Timeline from/ })).toBeInTheDocument();
+  },
+};
+
+/** The draggable range bars follow the plot area when the container is resized. */
+export const RepositionOnResize: Story = {
+  render: function Render(args) {
+    const [width, setWidth] = useState(700);
+    return (
+      <div>
+        <button type="button" onClick={() => setWidth(500)}>
+          Shrink
+        </button>
+        <div style={{ width, height: 260 }}>
+          <Timeline {...args} />
+        </div>
+      </div>
+    );
+  },
+  decorators: [(Story) => <Story />],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const chart = canvasElement.querySelector("canvas")!;
+    const endBar = () => {
+      const bars = canvasElement.querySelectorAll<HTMLElement>("[class*=\"_bar_\"]");
+      return bars[bars.length - 1];
+    };
+    await waitFor(() => expect(endBar()).toBeTruthy());
+    const barRight = () => endBar().getBoundingClientRect().left;
+    await waitFor(() =>
+      expect(Math.abs(barRight() - chart.getBoundingClientRect().right)).toBeLessThan(15)
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Shrink" }));
+    await waitFor(() =>
+      expect(Math.abs(barRight() - chart.getBoundingClientRect().right)).toBeLessThan(15)
+    );
   },
 };
 
@@ -67,5 +98,4 @@ export const WithAnnotation: Story = {
 
 export const WithoutArrows: Story = {
   args: { showArrows: false },
-  parameters: { a11y: { test: "todo" } }, // KNOWN BUG: see meta.
 };

@@ -35,13 +35,11 @@
 .removeButton {
   position: absolute;
   top: -10px;
-  left: 90%;
+  inset-inline-start: 90%;
   transform: translateX(-50%);
+  // Hidden visually until hover / keyboard focus, but kept focusable (no visibility:hidden).
   opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.2s,
-    visibility 0.2s;
+  transition: opacity 0.2s;
   background: var(--color-surface-3) !important;
   color: var(--color-text-primary) !important;
   z-index: 1;
@@ -56,7 +54,9 @@
   justify-content: center;
 }
 
-.itemButtonWrapper:hover .removeButton {
+.itemButtonWrapper:hover .removeButton,
+.itemButtonWrapper:focus-within .removeButton,
+.removeButton:focus-visible {
   opacity: 1;
   visibility: visible;
 }

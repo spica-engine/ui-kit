@@ -16,7 +16,14 @@ const meta = {
     multiple: { control: "boolean", description: "Shows a checkbox (multi-select mode)" },
     disabled: { control: "boolean" },
   },
-  decorators: [(Story) => <div style={{ width: 280, background: "var(--color-surface)" }}><Story /></div>],
+  // Options must live inside a listbox.
+  decorators: [
+    (Story) => (
+      <div role="listbox" aria-label="Options" style={{ width: 280, background: "var(--color-surface)" }}>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof SelectOption>;
 
 export default meta;
@@ -24,37 +31,40 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
+    const option = within(canvasElement).getByRole("option", { name: "Option" });
+    await expect(option).toHaveAttribute("aria-selected", "false");
     await userEvent.click(within(canvasElement).getByText("Option"));
     await expect(args.onClick).toHaveBeenCalledTimes(1);
   },
 };
 
-export const Selected: Story = { args: { selected: true } };
+export const Selected: Story = {
+  args: { selected: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("option")).toHaveAttribute("aria-selected", "true");
+  },
+};
 
 export const WithDescription: Story = {
   args: { option: { value: "en", label: "English", description: "Default" } },
-  // KNOWN BUG: description uses --color-text-muted (#9ca3af) on white = 2.53:1 (axe color-contrast).
-  parameters: { a11y: { test: "todo" } },
 };
 
 export const Multiple: Story = {
   args: { multiple: true, selected: true, option: { value: 1, label: "Checked option" } },
   play: async ({ canvasElement }) => {
-    // KNOWN BUG (Checkbox): the native <input type="checkbox"> is `display: none`, so it is not in the
-    // accessibility tree; query the DOM directly instead of by role.
-    await expect(canvasElement.querySelector('input[type="checkbox"]')).toBeChecked();
+    await expect(
+      within(canvasElement).getByRole("option", { name: "Checked option" })
+    ).toHaveAttribute("aria-selected", "true");
   },
 };
 
-/** `disabled` is visual only: no aria-disabled, and onClick still fires. */
+/** `disabled`: exposed as aria-disabled and clicks are ignored. */
 export const Disabled: Story = {
   args: { disabled: true },
-  // KNOWN BUG: dimmed via opacity without aria-disabled, so axe flags color-contrast (1.72:1).
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement, args }) => {
+    await expect(within(canvasElement).getByRole("option")).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(within(canvasElement).getByText("Option"));
-    // KNOWN BUG: SelectOption forwards onClick even when disabled.
-    await expect(args.onClick).toHaveBeenCalledTimes(1);
+    await expect(args.onClick).not.toHaveBeenCalled();
   },
 };
 
@@ -81,14 +91,13 @@ export const MultiSelectList: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const [read, write] = Array.from(
-      canvasElement.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
-    );
-    await expect(read).toBeChecked();
-    await expect(write).not.toBeChecked();
+    const read = canvas.getByRole("option", { name: "Read" });
+    const write = canvas.getByRole("option", { name: "Write" });
+    await expect(read).toHaveAttribute("aria-selected", "true");
+    await expect(write).toHaveAttribute("aria-selected", "false");
     await userEvent.click(canvas.getByText("Write"));
-    await expect(write).toBeChecked();
+    await expect(write).toHaveAttribute("aria-selected", "true");
     await userEvent.click(canvas.getByText("Read"));
-    await expect(read).not.toBeChecked();
+    await expect(read).toHaveAttribute("aria-selected", "false");
   },
 };

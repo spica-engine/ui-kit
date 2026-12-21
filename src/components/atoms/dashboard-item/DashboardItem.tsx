@@ -15,10 +15,19 @@ export type TypeDashboardItem = {
     content?: ReactNode;
     suffix?: ReactNode;
   };
+  /** Click handler of the default settings (cog) button. */
+  onSettingsClick?: () => void;
+  /** Accessible name of the default settings button. */
+  settingsLabel?: string;
   chartProps?: TypeChartComponentProps<ChartType>;
 };
 
-const DashboardItem = ({ headerProps, chartProps }: TypeDashboardItem) => {
+const DashboardItem = ({
+  headerProps,
+  chartProps,
+  onSettingsClick,
+  settingsLabel = "Settings",
+}: TypeDashboardItem) => {
   return (
     <Section className={styles.dashboardItem}>
       <Section.Header>
@@ -28,7 +37,9 @@ const DashboardItem = ({ headerProps, chartProps }: TypeDashboardItem) => {
             color="transparent"
             shape="circle"
             className={styles.settingButton}
-            //TODO: add hover effect
+            onClick={onSettingsClick}
+            aria-label={settingsLabel}
+            title={settingsLabel}
           >
             <Icon name="cog" className={styles.settingIcon} size="xs" />
           </Button>
@@ -40,6 +51,11 @@ const DashboardItem = ({ headerProps, chartProps }: TypeDashboardItem) => {
           data={chartProps?.data!}
           options={chartProps?.options!}
           className={styles.chart}
+          aria-label={
+            chartProps?.["aria-label"] ??
+            (typeof headerProps?.content === "string" ? headerProps.content : undefined)
+          }
+          plugins={chartProps?.plugins}
         />
       </Section.Content>
     </Section>

@@ -1,0 +1,188 @@
+@use "styles/mixins";
+
+.root {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.srOnly {
+  @include mixins.srOnly;
+}
+
+.tree {
+  --tree-indent: var(--spacing-12);
+  --tree-pad: var(--spacing-3);
+  --tree-chevron: var(--size-icon-md);
+  --tree-gap: var(--spacing-3);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+}
+
+// Indent guides: one vertical line under each ancestor's chevron, drawn as a repeating
+// gradient over the indentation (so the list can stay flat).
+.guides {
+  .item,
+  .status {
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--color-border-mid) 0 1px,
+      transparent 1px var(--tree-indent)
+    );
+    background-repeat: no-repeat;
+    background-position: calc(var(--tree-pad) + var(--tree-chevron) / 2) 0;
+    background-size: calc((var(--tree-level) - 1) * var(--tree-indent)) 100%;
+
+    &:dir(rtl) {
+      background-image: repeating-linear-gradient(
+        to left,
+        var(--color-border-mid) 0 1px,
+        transparent 1px var(--tree-indent)
+      );
+      background-position: right calc(var(--tree-pad) + var(--tree-chevron) / 2) top 0;
+    }
+  }
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--tree-gap);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: calc(var(--size-icon-btn) + var(--spacing-3));
+  padding-block: var(--spacing-1);
+  padding-inline: calc(var(--tree-pad) + (var(--tree-level) - 1) * var(--tree-indent)) var(--spacing-5);
+  border-radius: var(--radius-sm);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-base);
+
+  &:hover {
+    background-color: var(--color-surface-3);
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+
+  &.selected {
+    background-color: var(--color-accent-subtle-2);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &.disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.chevron,
+.chevronSpacer {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--tree-chevron);
+  height: var(--tree-chevron);
+}
+
+// Points to the inline end (flipped in RTL); down when expanded.
+.chevron {
+  border-radius: var(--radius-xs);
+  color: var(--color-text-secondary);
+  transition: transform var(--transition-toggle);
+
+  &:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  &.expanded {
+    transform: rotate(90deg);
+  }
+}
+
+.checkbox {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  border: 1.5px solid var(--color-text-faint);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-on-accent);
+
+  &.checked,
+  &.mixed {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+
+  &.mixed::after {
+    content: "";
+    width: 60%;
+    height: 2px;
+    border-radius: var(--radius-full);
+    background: var(--color-on-accent);
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// "Loading…" / error rows sit where the first child would be.
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-5);
+  min-width: 0;
+  min-height: calc(var(--size-icon-btn) + var(--spacing-3));
+  padding-inline: calc(
+      var(--tree-pad) + (var(--tree-level) - 1) * var(--tree-indent) + var(--tree-chevron) + var(--tree-gap)
+    )
+    var(--spacing-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+
+  > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &.error {
+    color: var(--color-red);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .chevron {
+    transition: none;
+  }
+}

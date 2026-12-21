@@ -20,9 +20,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Variants: Story = {
-  // KNOWN BUG: "secondary" (#9ca3af, 2.2:1) and "danger" (#ef4444, 3.3:1) on --color-bg fail
-  // WCAG AA contrast (axe: color-contrast).
-  parameters: { a11y: { test: "todo" } },
   render: (args) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {(["primary", "secondary", "danger"] as const).map((variant) => (
@@ -48,6 +45,4 @@ export const Sizes: Story = {
 
 export const Danger: Story = {
   args: { variant: "danger", children: "This field is required" },
-  // KNOWN BUG: danger text fails AA contrast (axe: color-contrast).
-  parameters: { a11y: { test: "todo" } },
 };

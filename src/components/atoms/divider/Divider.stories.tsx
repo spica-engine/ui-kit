@@ -18,8 +18,6 @@ export const Default: Story = {};
 
 export const WithLabel: Story = {
   args: { label: "OR" },
-  // KNOWN BUG: label colour --color-text-muted (#9ca3af) on --color-bg is 2.2:1 (axe: color-contrast).
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("OR")).toBeInTheDocument();
   },

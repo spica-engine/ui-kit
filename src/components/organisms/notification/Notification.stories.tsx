@@ -77,19 +77,40 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Success" }));
-    const toast = await screen.findByRole("status");
+    const toast = await screen.findByRole("group", { name: "success" });
     await expect(within(toast).getByText("Saved")).toBeInTheDocument();
+    // Announced once through the provider's single polite live region.
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Success: Saved. Your changes were saved.")
+    );
+    await expect(screen.getAllByRole("status")).toHaveLength(1);
     await userEvent.click(within(toast).getByRole("button", { name: "Close notification" }));
     await waitFor(() => expect(screen.queryByText("Saved")).toBeNull());
     await expect(onClose).toHaveBeenCalled();
   },
 };
 
+/** Errors are announced through the assertive (role="alert") live region. */
 export const ErrorUsesAlertRole: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Error" }));
-    const alert = await screen.findByRole("alert");
-    await expect(within(alert).getByText("Failed")).toBeInTheDocument();
+    await expect(await screen.findByText("Failed")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Error: Failed. Request failed.")
+    );
+  },
+};
+
+/** Several toasts still share one live region (no per-toast live regions). */
+export const SingleLiveRegion: Story = {
+  args: { duration: 0 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Info" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Warning" }));
+    await waitFor(() => expect(screen.getAllByRole("group")).toHaveLength(2));
+    await expect(document.querySelectorAll("[aria-live]")).toHaveLength(2);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Warning: Careful"));
   },
 };
 

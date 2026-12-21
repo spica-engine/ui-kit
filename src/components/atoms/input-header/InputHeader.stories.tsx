@@ -33,8 +33,6 @@ export const WithSuffix: Story = {
   args: {
     suffix: { children: <Text variant="danger" size="small">Required</Text> },
   },
-  // KNOWN BUG: Text variant="danger" (#ef4444) on the input background (#f7f7f7) = 3.51:1 (axe color-contrast).
-  parameters: { a11y: { test: "todo" } },
 };
 
 export const LabelOnly: Story = {

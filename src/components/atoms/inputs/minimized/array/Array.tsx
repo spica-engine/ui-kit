@@ -8,7 +8,8 @@ import {
   TypeValueType,
 } from "@custom-hooks/useInputRepresenter";
 import { useArrayItemInput, getDefaultValue } from "@custom-hooks/useArrayItemInput";
-import { Button, Icon } from "index.export";
+import Button from "@atoms/button/Button";
+import Icon from "@atoms/icon/Icon";
 
 export type TypeMinimizedArrayInput = {
   propertyKey: string;
@@ -145,6 +146,8 @@ const MinimizedArrayInput: FC<TypeMinimizedArrayInput> = ({
               variant="filled"
               className={styles.itemButton}
               onClick={() => handleClickItem(index)}
+              aria-label={`Edit item ${index + 1}`}
+              type="button"
             >
               {index + 1}
             </Button>
@@ -153,12 +156,20 @@ const MinimizedArrayInput: FC<TypeMinimizedArrayInput> = ({
               shape="circle"
               className={styles.removeButton}
               onClick={(e) => handleRemoveItem(index, e)}
+              aria-label={`Remove item ${index + 1}`}
+              type="button"
             >
               <Icon name="close" size="xs" />
             </Button>
           </div>
         ))}
-        <Button variant="filled" className={styles.itemButton} onClick={() => handleClickItem(-1)}>
+        <Button
+          variant="filled"
+          className={styles.itemButton}
+          onClick={() => handleClickItem(-1)}
+          aria-label="Add item"
+          type="button"
+        >
           +
         </Button>
       </FlexElement>

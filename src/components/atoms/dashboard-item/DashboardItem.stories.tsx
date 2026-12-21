@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import DashboardItem from "./DashboardItem";
 import Button from "../button/Button";
 
@@ -28,13 +28,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // KNOWN BUG: the default settings (cog) button is icon-only with no aria-label (axe: button-name)
-  // and has no onClick prop exposed.
-  parameters: { a11y: { test: "todo" } },
-  play: async ({ canvasElement }) => {
+  args: { onSettingsClick: fn() },
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Weekly requests")).toBeInTheDocument();
-    await expect(canvasElement.querySelector("canvas")).not.toBeNull();
+    // The chart canvas is named after the header title.
+    await expect(canvas.getByRole("img", { name: "Weekly requests" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Settings" }));
+    await expect(args.onSettingsClick).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -58,5 +59,4 @@ export const LineChart: Story = {
       options: { animation: false },
     },
   },
-  parameters: { a11y: { test: "todo" } }, // KNOWN BUG: see Default
 };

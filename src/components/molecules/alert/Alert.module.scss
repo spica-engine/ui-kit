@@ -1,0 +1,104 @@
+// Each tone sets --tone; text is pulled toward the main text colour so it keeps 4.5:1
+// contrast on the tinted background in both themes (same approach as Badge).
+.info {
+  --tone: var(--color-blue);
+}
+.success {
+  --tone: var(--color-green);
+}
+.warning {
+  --tone: var(--color-amber-text);
+}
+.danger {
+  --tone: var(--color-red);
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-7);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--spacing-9) var(--spacing-10);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-radius: var(--radius-xl);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+
+  &.soft {
+    background: color-mix(in srgb, var(--tone) 8%, var(--color-surface));
+  }
+
+  &.outline {
+    background: var(--color-surface);
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  // Centre the 16px icon on the first 19px text line.
+  margin-top: 1px;
+  color: color-mix(in srgb, var(--tone) 85%, var(--color-text-primary));
+
+  svg {
+    color: inherit !important;
+  }
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-weight: var(--font-weight-semibold);
+  color: color-mix(in srgb, var(--tone) 60%, var(--color-text-primary));
+}
+
+.body {
+  color: var(--color-text-primary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-5);
+  margin-top: var(--spacing-5);
+}
+
+.dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: -1px calc(-1 * var(--spacing-3)) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-base), color var(--transition-base);
+
+  &:hover {
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    color: var(--color-text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dismiss {
+    transition: none;
+  }
+}

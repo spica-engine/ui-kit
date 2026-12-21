@@ -9,7 +9,7 @@ import useInputRepresenter, {
 } from "./useInputRepresenter";
 
 export const generateDefaultValueForType = (
-  type: TypeInputType,
+  type: TypeInputType | (string & {}),
   properties?: TypeProperties
 ): TypeValueType => {
   switch (type) {
@@ -23,7 +23,6 @@ export const generateDefaultValueForType = (
 
     case "multiselect":
     case "chip":
-    case "relation":
     case "array":
       return [];
 

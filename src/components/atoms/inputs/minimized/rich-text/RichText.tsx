@@ -3,7 +3,8 @@ import React, { FC, JSX, memo, useCallback, useEffect, useState } from "react";
 import RichText from "../../normal/rich-text/RichText";
 import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import styles from "./RichText.module.scss";
-import { Button } from "index.export";
+import Button from "@atoms/button/Button";
+import { cx } from "@utils/cx";
 
 export type TypeRichTextMinimized = {
   value?: string;
@@ -80,10 +81,10 @@ const MinimizedRichTextInput: FC<TypeRichTextMinimized> = ({
             onChange={handleChange}
           />
           <FlexElement dimensionX="fill" alignment="rightBottom" gap={10}>
-            <Button variant="filled" onClick={handleCancel}>
+            <Button variant="filled" onClick={handleCancel} type="button">
               Cancel
             </Button>
-            <Button variant="solid" onClick={handleSave}>
+            <Button variant="solid" onClick={handleSave} type="button">
               Save
             </Button>
           </FlexElement>
@@ -96,9 +97,17 @@ const MinimizedRichTextInput: FC<TypeRichTextMinimized> = ({
       <FlexElement
         dimensionX="fill"
         alignment="leftCenter"
-        className={styles.richTextMinimized}
-        onClick={handleContainerClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            handleOpen();
+          }
+        }}
         {...flexProps}
+        className={cx(styles.richTextMinimized, flexProps.className)}
+        onClick={handleContainerClick}
       >
         {hasContent ? (
           <div

@@ -4,6 +4,7 @@ import FlexElement, { TypeFlexElement } from "../flex-element/FlexElement";
 import useFileView from "@custom-hooks/useFileView";
 import { TypeFile } from "@utils/interface";
 import Text, { TypeText } from "../text/Text";
+import { cx } from "@utils/cx";
 
 export type TypeStorageFileCard = {
   file: TypeFile;
@@ -29,20 +30,20 @@ const StorageFileCard: FC<TypeStorageFileCard & TypeFlexElement> = ({
       dimensionX={200}
       dimensionY={200}
       {...props}
-      className={`${props.className} ${styles.container}`}
+      className={cx(props.className, styles.container)}
     >
       <FlexElement
         alignment="center"
         dimensionX={"fill"}
         {...viewProps}
-        className={`${viewProps?.className} ${styles.viewContainer}`}
+        className={cx(viewProps?.className, styles.viewContainer)}
       >
         {view}
       </FlexElement>
       <FlexElement
         dimensionX="fill"
         alignment="center"
-        className={`${nameProps?.className} ${styles.name}`}
+        className={cx(nameProps?.className, styles.name)}
       >
         <Text {...nameProps}>{file.name}</Text>
       </FlexElement>

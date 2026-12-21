@@ -104,6 +104,9 @@ export default function ColorPicker({ color, onChange }: Readonly<ColorPickerPro
       <div className="color-picker-basic-color">
         {basicColors.map((basicColor) => (
           <button
+            type="button"
+            aria-label={`Color ${basicColor}`}
+            aria-pressed={basicColor === selfColor.hex}
             className={basicColor === selfColor.hex ? " active" : ""}
             key={basicColor}
             style={{ backgroundColor: basicColor }}

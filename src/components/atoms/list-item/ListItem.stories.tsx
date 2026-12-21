@@ -26,18 +26,25 @@ export const Default: Story = {
 
 export const Active: Story = { args: { active: true } };
 
-/**
- * `disabled` is visual only: the item is dimmed but `onClick` still fires
- * (see the KNOWN BUG note in the bug report).
- */
+/** `disabled`: exposed via aria-disabled, removed from the tab order and clicks are ignored. */
 export const Disabled: Story = {
   args: { disabled: true },
-  // KNOWN BUG: dimmed via opacity without aria-disabled, so axe flags color-contrast (3.37:1).
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement, args }) => {
+    const item = within(canvasElement).getByRole("button", { name: "List item" });
+    await expect(item).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(within(canvasElement).getByText("List item"));
-    // KNOWN BUG: ListItem does not suppress onClick when disabled.
-    await expect(args.onClick).toHaveBeenCalledTimes(1);
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
+/** Clickable items are keyboard operable (Tab + Enter/Space). */
+export const Keyboard: Story = {
+  play: async ({ canvasElement, args }) => {
+    await userEvent.tab();
+    await expect(within(canvasElement).getByRole("button", { name: "List item" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    await expect(args.onClick).toHaveBeenCalledTimes(2);
   },
 };
 

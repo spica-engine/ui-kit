@@ -27,18 +27,14 @@ export const WithIcon: Story = { args: { icon: "filter" } };
 
 export const Deletable: Story = {
   args: { onDelete: fn() },
-  // KNOWN BUG: the close/suffix <button> in Chip renders only an icon and has no aria-label
-  // (axe: button-name).
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole("button"));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /^Remove/ }));
     await expect(args.onDelete).toHaveBeenCalledTimes(1);
   },
 };
 
 export const CustomSuffix: Story = {
   args: { suffixIcon: "pencil", suffixOnClick: fn(), onDelete: fn() },
-  parameters: { a11y: { test: "todo" } }, // KNOWN BUG: same unlabeled icon button as Deletable
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole("button"));
     await expect(args.suffixOnClick).toHaveBeenCalledTimes(1);

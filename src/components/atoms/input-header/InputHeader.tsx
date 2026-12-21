@@ -1,6 +1,7 @@
 import React, { FC, memo } from 'react'
 import FluidContainer, { TypeFluidContainer } from '../fluid-container/FluidContainer'
 import styles from './InputHeader.module.scss'
+import { cx } from "@utils/cx";
 
 export type TypeInputHeader = {
     className?: string;
@@ -11,7 +12,7 @@ const InputHeader: FC<TypeInputHeader> = memo((
   ) => {
     return (
         <FluidContainer 
-            className= {`${styles.inputHeaderContainer} ${className}`}
+            className={cx(styles.inputHeaderContainer, className)}
             {...{ alignment:"leftCenter", dimensionX:"fill", dimensionY: 36, ...props }}
             prefix={{
                 children: prefix?.children,

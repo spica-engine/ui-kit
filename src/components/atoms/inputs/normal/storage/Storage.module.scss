@@ -1,5 +1,7 @@
 /* ep-field layout */
 .field {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4); /* 5px */
@@ -8,6 +10,7 @@
 
 /* ep-field-head */
 .fieldHead {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--spacing-4); /* 5px */
@@ -15,9 +18,11 @@
 
 /* ep-field-name */
 .fieldName {
-  font-size: var(--font-size-sm); /* 11px */
-  font-weight: var(--font-weight-semibold); /* 600 */
-  letter-spacing: 0.03em;
+  // Same label as the single-line inputs (InputRow, empty state): 12px, muted, icon first.
+  min-width: 0;
+  padding: 0 var(--spacing-10);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
   display: flex;
   align-items: center;
@@ -29,11 +34,11 @@
   font-size: var(--font-size-2xs); /* 9px */
   font-weight: var(--font-weight-medium); /* 500 */
   font-family: var(--font-mono);
-  color: var(--color-text-faint);
+  color: var(--color-text-secondary);
   background: var(--color-surface-3);
   padding: 1px var(--spacing-4); /* 1px 5px */
   border-radius: var(--radius-xs); /* 3px */
-  margin-left: var(--spacing-2); /* 3px */
+  margin-inline-start: var(--spacing-2); /* 3px */
 }
 
 /* field icon: 10×10 */
@@ -64,7 +69,7 @@
 
   &:hover {
     border-color: var(--color-accent);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background: var(--color-accent-subtle);
   }
 
@@ -98,4 +103,35 @@
 /* description / helper text */
 .helperText {
   color: var(--color-text-muted);
+}
+
+.removeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  border: none;
+  background: transparent;
+  padding: var(--spacing-2) 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-red);
+}
+
+.storageAction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+// Highlight while a file is dragged over the drop target.
+.dragActive {
+  border-color: var(--color-accent) !important;
+  background: var(--color-accent-subtle) !important;
 }

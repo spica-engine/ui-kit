@@ -70,13 +70,49 @@ export const WithIcons: Story = {
 };
 
 export const KeyboardNavigation: Story = {
-  name: "Keyboard (not supported — known bug)",
   play: async ({ canvasElement, args }) => {
-    // KNOWN BUG: tab items are plain <div>s (no role="tab", no tabIndex), so they
-    // can't be reached or activated with the keyboard.
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("tablist")).toBeInTheDocument();
+    const tabs = canvas.getAllByRole("tab");
+    await expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    // Roving tabindex: only the selected tab is in the tab order.
     await userEvent.tab();
-    await expect(within(canvasElement).queryByRole("tab")).toBeNull();
-    await userEvent.keyboard("{Enter}");
-    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(tabs[0]).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(tabs[1]).toHaveFocus();
+    await expect(args.onChange).toHaveBeenLastCalledWith(1);
+    await expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{End}");
+    await expect(args.onChange).toHaveBeenLastCalledWith(2);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(args.onChange).toHaveBeenLastCalledWith(0);
+  },
+};
+
+/** Controlled: the active tab follows `value`; a parent that ignores onChange keeps it unchanged. */
+export const ControlledIgnoresClicks: Story = {
+  render: (args) => <Tab {...args} value={0} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText("Security"));
+    await expect(args.onChange).toHaveBeenLastCalledWith(1);
+    await expect(canvas.getAllByRole("tab")[0]).toHaveAttribute("aria-selected", "true");
+  },
+};
+
+/** Item props can't override the tab's own click handling / classes. */
+export const ItemOnClick: Story = {
+  args: {
+    items: [
+      { root: { children: "One" }, onClick: fn() },
+      { root: { children: "Two" }, onClick: fn(), className: "custom" },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText("Two"));
+    await expect(args.items[1].onClick).toHaveBeenCalledTimes(1);
+    await expect(args.onChange).toHaveBeenLastCalledWith(1);
+    await expect(canvas.getAllByRole("tab")[1]).toHaveClass("custom");
   },
 };

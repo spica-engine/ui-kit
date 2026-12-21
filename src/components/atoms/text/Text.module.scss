@@ -1,5 +1,9 @@
 .text {
   width: max-content;
+  // Never wider than the container; long words break instead of overflowing.
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   line-height: 1rem;
 
   &.primary {
@@ -26,8 +30,10 @@
     font-size: var(--font-size-lg);
   }
 
+  // Distinct from medium (both used to be --font-size-lg).
   &.large {
-    font-size: var(--font-size-lg);
+    font-size: calc(var(--font-size-lg) + 2px);
+    line-height: 1.25rem;
   }
 
   &.xlarge {

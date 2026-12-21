@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import RichTextInput from "./RichText";
@@ -12,18 +13,9 @@ const meta = {
   },
   argTypes: {
     headerProps: { control: "object" },
-    value: { control: "text", description: "Initial HTML (only read on mount)" },
+    value: { control: "text", description: "HTML value (changes after mount are applied too)" },
     description: { control: "text" },
     placeHolder: { control: "text" },
-  },
-  parameters: {
-    a11y: {
-      // KNOWN BUG: the Lexical contenteditable has no accessible name (axe aria-input-field-name,
-      // LexicalContent.tsx:39); toolbar dropdowns' aria-label omits their visible text
-      // (axe label-content-name-mismatch, ToolbarPlugin.tsx:158 and :229-243).
-      // Field header text also fails color-contrast.
-      test: "todo",
-    },
   },
   decorators: [(Story) => <div style={{ width: 520 }}><Story /></div>],
 } satisfies Meta<typeof RichTextInput>;
@@ -33,8 +25,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const editor = canvasElement.querySelector('[contenteditable="true"]') as HTMLElement;
+    const canvas = within(canvasElement);
+    const editor = canvas.getByRole("textbox", { name: "Content" });
     await expect(editor).toHaveTextContent("Hello world");
+    // Toolbar buttons are named correctly (the code button was labelled "Format Underline").
+    await expect(canvas.getByRole("button", { name: "Format Code" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: "Format Underline" })).toHaveLength(1);
     await userEvent.click(editor);
     await userEvent.keyboard("!");
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(expect.stringContaining("!")));
@@ -45,6 +41,28 @@ export const Empty: Story = {
   args: { value: undefined, placeHolder: "Write something…" },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("Write something…")).toBeInTheDocument();
+  },
+};
+
+/** A `value` change after mount is applied to the editor. */
+export const ControlledValue: Story = {
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setValue("<p>Replaced</p>")}>
+          Replace
+        </button>
+        <RichTextInput {...args} value={value} />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Replace" }));
+    await waitFor(() =>
+      expect(canvas.getByRole("textbox", { name: "Content" })).toHaveTextContent("Replaced")
+    );
   },
 };
 

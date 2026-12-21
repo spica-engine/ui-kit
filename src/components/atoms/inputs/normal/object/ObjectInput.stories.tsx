@@ -28,16 +28,8 @@ const meta = {
     title: { control: "text" },
     properties: { control: "object", description: "Schema; supports one level of nested objects" },
     value: { control: "object" },
-    description: { control: "text", description: "Accepted but currently NOT rendered (known bug)" },
-    errorMessage: { control: "text", description: "Accepted but currently NOT rendered (known bug)" },
-  },
-  parameters: {
-    a11y: {
-      // KNOWN BUG (ObjectInput.tsx:216,256): boolean toggles are role="switch" divs with no
-      // accessible name, not focusable and without keyboard handling (axe aria-toggle-field-name);
-      // the nested-object collapse <button> (line 188) is icon-only (axe button-name).
-      test: "todo",
-    },
+    description: { control: "text", description: "Helper text below the fields" },
+    errorMessage: { control: "text", description: "Shown instead of the description, in danger colour" },
   },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
@@ -63,18 +55,25 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const street = canvas.getByDisplayValue("Main St");
+    const street = canvas.getByRole("textbox", { name: "Street" });
+    await expect(street).toHaveValue("Main St");
     await userEvent.type(street, "!");
     await waitFor(() =>
       expect(args.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ street: "Main St!" }))
     );
-    const [verified] = canvas.getAllByRole("switch");
+    const verified = canvas.getByRole("switch", { name: "Verified" });
     await userEvent.click(verified);
     await waitFor(() =>
       expect(args.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ verified: true }))
     );
+    // Keyboard: Space toggles the focused switch.
+    verified.focus();
+    await userEvent.keyboard(" ");
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ verified: false }))
+    );
     // Collapse the nested object
-    const toggle = canvasElement.querySelector("button[aria-expanded]") as HTMLButtonElement;
+    const toggle = canvas.getByRole("button", { name: "Collapse Geo" });
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -84,6 +83,24 @@ export const Default: Story = {
 
 export const Empty: Story = {
   args: { value: undefined },
+};
+
+export const WithDescription: Story = {
+  args: { description: "Postal address of the office." },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("group", { name: "Address" })).toHaveAccessibleDescription(
+      "Postal address of the office."
+    );
+  },
+};
+
+export const WithError: Story = {
+  args: { errorMessage: "Street is required", description: "ignored when error is set" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Street is required")).toBeInTheDocument();
+    await expect(canvas.queryByText("ignored when error is set")).toBeNull();
+  },
 };
 
 export const NestedEdit: Story = {

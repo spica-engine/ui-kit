@@ -1,11 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Spica Design Tokens
-   Canonical CSS variable source. Import this file directly in HTML or via
-   your bundler entry point. The SCSS build inlines these tokens through
-   src/index.scss.
+   Design tokens — the single source of truth.
+   src/index.scss includes this file, so it ships in dist/index.css. Components only
+   read these variables; createTheme() / getThemeVariables() override them, and
+   [data-theme="dark"] / [data-density="compact"] switch the dark and compact sets.
    ═══════════════════════════════════════════════════════════════════════════ */
-
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
   /* ── Colors ──────────────────────────────────────────────────────────── */
@@ -17,28 +15,35 @@
   --color-border-mid:       #d8d8d8;
 
   --color-accent:           #1a2448;
+  --color-accent-text:      var(--color-accent);
+  --color-red-solid:        var(--color-red);
+  --color-red-solid-hover:  #991b1b;
+  --color-green-solid:      var(--color-green);
+  --color-green-solid-hover: #065f46;
   --color-accent-hover:     #253060;
   --color-accent-dark:      #111833;
-  --color-accent-subtle:    rgba(26, 36, 72, 0.07);
-  --color-accent-subtle-2:  rgba(26, 36, 72, 0.13);
+  /* Tints follow the accent (a custom brand colour updates --color-accent-rgb). */
+  --color-accent-subtle:    rgba(var(--color-accent-rgb), 0.07);
+  --color-accent-subtle-2:  rgba(var(--color-accent-rgb), 0.13);
 
   --color-text-primary:     #111827;
   --color-text-secondary:   #4b5563;
-  --color-text-muted:       #9ca3af;
-  --color-text-faint:       #c5cad4;
+  --color-text-muted:       #5f6673;
+  --color-text-faint:       #6b7280;
 
-  --color-green:            #10b981;
+  --color-green:            #047857;
   --color-green-light:      #6ee7b7;
   --color-green-bg:         rgba(16, 185, 129, 0.1);
   --color-amber:            #f59e0b;
-  --color-red:              #ef4444;
+  --color-amber-text:       #b45309; /* amber as text on light surfaces */
+  --color-red:              #b91c1c;
   --color-red-light:        #fca5a5;
-  --color-blue:             #3b82f6;
+  --color-blue:             #1d4ed8;
   --color-blue-bg:          rgba(59, 130, 246, 0.1);
 
   /* ── Semantic aliases ────────────────────────────────────────────────── */
-  --color-on-accent:        #ffffff;               /* text on accent-colored surfaces */
-  --color-overlay:          rgba(0, 0, 0, 0.65);   /* backdrop / modal overlay        */
+  --color-on-accent:        #ffffff;
+  --color-overlay:          rgba(0, 0, 0, 0.65);
   --color-info:             var(--color-blue);
   --color-success:          var(--color-green);
   --color-error:            var(--color-red);
@@ -48,9 +53,9 @@
   --color-accent-rgb:         26, 36, 72;
   --color-accent-hover-rgb:   37, 48, 96;
   --color-accent-dark-rgb:    17, 24, 51;
-  --color-red-rgb:            239, 68, 68;
+  --color-red-rgb:            185, 28, 28;
   --color-red-light-rgb:      252, 165, 165;
-  --color-green-rgb:          16, 185, 129;
+  --color-green-rgb:          4, 120, 87;
   --color-green-light-rgb:    110, 231, 183;
   --color-surface-rgb:        255, 255, 255;
   --color-surface-2-rgb:      247, 247, 247;
@@ -58,7 +63,7 @@
   --color-border-rgb:         228, 228, 228;
   --color-border-mid-rgb:     216, 216, 216;
   --color-text-primary-rgb:   17, 24, 39;
-  --color-text-muted-rgb:     156, 163, 175;
+  --color-text-muted-rgb:     95, 102, 115;
   --color-bg-rgb:             240, 240, 240;
   --color-on-accent-rgb:      255, 255, 255;
 
@@ -145,15 +150,15 @@
   --transition-modal-in:  0.15s ease;
   --transition-ctx-in:    0.1s ease;
 
+  /* ── Utility ─────────────────────────────────────────────────────────── */
+  --opacity-disabled:     0.5;
+  --border-default:       1px solid var(--color-border);
+
   /* ── Z-index scale ───────────────────────────────────────────────────── */
   --z-index-sticky:       10;
   --z-index-dropdown:     100;
   --z-index-overlay:      1000;
   --z-index-notification: 9999;
-
-  /* ── Utility ─────────────────────────────────────────────────────────── */
-  --opacity-disabled:     0.5;
-  --border-default:       1px solid var(--color-border);
 }
 
 :root[data-theme="dark"] {
@@ -164,28 +169,36 @@
   --color-border:           #252e3e;
   --color-border-mid:       #2f3b52;
 
-  --color-accent:           #4f6ef7;
+  --color-accent:           #4a67f0;
+  /* Blue used as text: lighter than the button blue so it reads on dark surfaces. */
+  --color-accent-text:      #7b91ff;
+  /* Button fills with white text (the plain red/green are for text on dark). */
+  --color-red-solid:        #dc2626;
+  --color-red-solid-hover:  #b91c1c;
+  --color-green-solid:      #047857;
+  --color-green-solid-hover: #065f46;
   --color-accent-hover:     #6b84ff;
   --color-accent-dark:      #3a56d4;
-  --color-accent-subtle:    rgba(79, 110, 247, 0.1);
-  --color-accent-subtle-2:  rgba(79, 110, 247, 0.18);
+  --color-accent-subtle:    rgba(var(--color-accent-rgb), 0.1);
+  --color-accent-subtle-2:  rgba(var(--color-accent-rgb), 0.18);
 
   --color-text-primary:     #e4e8f2;
   --color-text-secondary:   #8b96b5;
-  --color-text-muted:       #4e5e7a;
-  --color-text-faint:       #2e3a50;
+  --color-text-muted:       #8590ad;
+  --color-text-faint:       #6b7896;
 
   --color-green:            #34d399;
   --color-green-light:      #a7f3d0;
   --color-green-bg:         rgba(52, 211, 153, 0.1);
   --color-amber:            #fbbf24;
+  --color-amber-text:       #fbbf24;
   --color-red:              #f87171;
   --color-red-light:        #fca5a5;
   --color-blue:             #60a5fa;
   --color-blue-bg:          rgba(96, 165, 250, 0.1);
 
   /* ── RGB variants ── */
-  --color-accent-rgb:         79, 110, 247;
+  --color-accent-rgb:         74, 103, 240;
   --color-accent-hover-rgb:   107, 132, 255;
   --color-accent-dark-rgb:    58, 86, 212;
   --color-red-rgb:            248, 113, 113;
@@ -198,6 +211,83 @@
   --color-border-rgb:         37, 46, 62;
   --color-border-mid-rgb:     47, 59, 82;
   --color-text-primary-rgb:   228, 232, 242;
-  --color-text-muted-rgb:     78, 94, 122;
+  --color-text-muted-rgb:     133, 144, 173;
   --color-bg-rgb:             13, 16, 23;
+
+  /* ── Legacy variable aliases — dark-mode overrides for Spica panel ── */
+  /* These map the old --color-* names used throughout panel SCSS files   */
+  /* to their dark-mode equivalents. Attribute selector wins over :root.  */
+  --color-background:           #0d1017;
+  --color-background-rgb:       13, 16, 23;
+  --color-menu-background:      #13181f;
+  --color-menu-background-rgb:  19, 24, 31;
+  --color-layout-background:    #191f28;
+  --color-layout-background-rgb: 25, 31, 40;
+  --color-soft:                 #202735;
+  --color-soft-rgb:             32, 39, 53;
+  --color-soft-light:           #191f28;
+  --color-soft-light-rgb:       25, 31, 40;
+  --color-soft-dark:            #2f3b52;
+  --color-soft-dark-rgb:        47, 59, 82;
+  --color-hover:                #202735;
+  --color-hover-rgb:            32, 39, 53;
+  --color-menu-contrast:        #191f28;
+  --color-menu-contrast-rgb:    25, 31, 40;
+  --color-zebra:                #191f28;
+  --color-zebra-rgb:            25, 31, 40;
+  --color-font-primary:         #e4e8f2;
+  --color-font-primary-rgb:     228, 232, 242;
+  --color-font-secondary:       #8b96b5;
+  --color-font-secondary-rgb:   139, 150, 181;
+  --color-font-tertiary:        #8590ad;
+  --color-font-tertiary-rgb:    133, 144, 173;
+  --color-input-background:     #191f28;
+  --color-input-background-rgb: 25, 31, 40;
+  --color-input-placeholder:    #7d89a6;
+  --color-input-placeholder-rgb: 125, 137, 166;
+  --color-primary:              #4a67f0;
+  --color-primary-rgb:          74, 103, 240;
+  --color-primary-light:        #6b84ff;
+  --color-primary-light-rgb:    107, 132, 255;
+  --color-primary-dark:         #3a56d4;
+  --color-primary-dark-rgb:     58, 86, 212;
+  --color-danger:               #f87171;
+  --color-danger-rgb:           248, 113, 113;
+  --color-danger-light:         #fca5a5;
+  --color-danger-light-rgb:     252, 165, 165;
+  --color-danger-dark:          #ef4444;
+  --color-danger-dark-rgb:      239, 68, 68;
+  --color-success:              #34d399;
+  --color-success-rgb:          52, 211, 153;
+  --color-success-light:        #a7f3d0;
+  --color-success-light-rgb:    167, 243, 208;
+  --color-success-dark:         #10b981;
+  --color-success-dark-rgb:     16, 185, 129;
+  --color-icon:                 #8b96b5;
+  --color-icon-rgb:             139, 150, 181;
+  --color-box-shadow:           rgba(0, 0, 0, 0.4);
+  --box-shadow:                 0 8px 24px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --border-default:             1px solid #252e3e;
+}
+
+/* ── Density ──────────────────────────────────────────────────────────────────
+   Compact: tighter spacing and shorter rows for data-heavy screens. Set with
+   setDensity("compact") (adds data-density="compact" on <html>) or the attribute
+   on any container to make only that part compact. */
+[data-density="compact"] {
+  --spacing-6:    5px;
+  --spacing-7:    6px;
+  --spacing-8:    7px;
+  --spacing-9:    8px;
+  --spacing-10:   9px;
+  --spacing-11:   11px;
+  --spacing-12:   12px;
+  --spacing-13:   14px;
+  --spacing-14:   16px;
+  --spacing-15:   18px;
+  --spacing-16:   24px;
+
+  --size-row-h:     30px;
+  --size-rail-btn:  28px;
+  --size-icon-btn:  22px;
 }

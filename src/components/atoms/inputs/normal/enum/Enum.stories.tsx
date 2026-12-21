@@ -17,7 +17,7 @@ const meta = {
     onChange: fn(),
   },
   argTypes: {
-    label: { control: "text", description: "Used as the Select placeholder" },
+    label: { control: "text", description: "Field label shown before the value" },
     options: { control: "object" },
     value: { control: "text" },
     selectClassName: { control: "text" },
@@ -37,15 +37,11 @@ export const Default: Story = {
   },
 };
 
-/**
- * KNOWN BUG (Enum.tsx): `value` is not forwarded to the inner Select — it falls into `...props`
- * and is spread onto the wrapper <div>. A pre-selected value is never shown (the placeholder
- * "Priority" is rendered instead of "Medium"). Excluded from tests; documents the bug.
- */
-export const PreselectedKnownBug: Story = {
-  tags: ["!test"],
+/** A pre-selected `value` is shown in the inner Select. */
+export const Preselected: Story = {
   args: { value: "medium" },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Medium")).toBeInTheDocument();
+    const combobox = within(canvasElement).getByRole("combobox", { name: "Priority" });
+    await expect(combobox).toHaveTextContent("Medium");
   },
 };

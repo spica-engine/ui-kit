@@ -40,7 +40,6 @@ const meta = {
     return (
       <BaseInput {...args}>
         <input
-          aria-label="Title"
           value={value}
           disabled={args.disabled}
           readOnly={args.readonly}
@@ -69,18 +68,21 @@ export const Default: Story = {
 
 export const WithDescription: Story = {
   args: { description: "Shown under the field" },
-  // KNOWN BUG: helper text uses Text variant="secondary" (--color-text-muted #9ca3af) at 10px:
-  // 2.2:1 on --color-bg (axe: color-contrast).
-  parameters: { a11y: { test: "todo" } },
+  play: async ({ canvasElement }) => {
+    // The helper text describes the input.
+    const input = within(canvasElement).getByRole("textbox", { name: "Title" });
+    await expect(input).toHaveAccessibleDescription("Shown under the field");
+  },
 };
 
 export const WithError: Story = {
   args: { errorMessage: "This field is required", description: "ignored when error is set" },
-  // KNOWN BUG: Text variant="danger" (#ef4444) at 10px is 3.3:1 on --color-bg (axe: color-contrast).
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("This field is required")).toBeInTheDocument();
+    const input = canvas.getByRole("textbox", { name: "Title" });
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(input).toHaveAccessibleDescription("This field is required");
     await expect(canvas.queryByText("ignored when error is set")).not.toBeInTheDocument();
   },
 };
@@ -89,9 +91,7 @@ export const Focused: Story = { args: { forceFocus: true } };
 
 export const Disabled: Story = {
   args: { disabled: true },
-  // Disabled styling is opacity on the whole group; axe flags the dimmed label text because the
-  // label is not programmatically tied to the disabled input (BaseInput renders no <label for>).
-  parameters: { a11y: { test: "todo" } },
+  // The label is tied to the disabled input via aria-labelledby, so axe skips its contrast.
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByText("Title"), { pointerEventsCheck: 0 });
     await expect(args.onFocusChange).not.toHaveBeenCalledWith(true);

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import Dashboard from "./DashboardLayout";
 
 const barData = (label: string, values: number[]) => ({
@@ -8,8 +8,8 @@ const barData = (label: string, values: number[]) => ({
 });
 
 const dashboards = [
-  { id: "requests", ratio: "4/2", data: barData("Requests", [12, 19, 3, 5, 2]) },
-  { id: "errors", ratio: "4/2", data: barData("Errors", [1, 4, 2, 0, 3]) },
+  { id: "requests", ratio: "4/2", title: "Requests", data: barData("Requests", [12, 19, 3, 5, 2]) },
+  { id: "errors", ratio: "4/2", title: "Errors", data: barData("Errors", [1, 4, 2, 0, 3]) },
 ];
 
 const seededLayout = [
@@ -22,7 +22,12 @@ const meta = {
   component: Dashboard,
   args: { dashboards },
   argTypes: {
-    dashboards: { control: "object", description: "`{ id, ratio: 'w/h', data?, options?, headerProps? }[]`" },
+    dashboards: {
+      control: "object",
+      description: "`{ id, ratio: 'w/h', title?, type?, data?, options?, headerProps? }[]`",
+    },
+    storageKey: { control: "text", description: "localStorage key (null disables persistence)" },
+    defaultTitle: { control: "text" },
   },
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof Dashboard>;
@@ -30,10 +35,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * The layout is only read from `localStorage["dashboardLayout"]`; this story seeds it.
- * See `NoSavedLayout` for what consumers get on first load.
- */
+/** A saved layout in `localStorage["dashboardLayout"]` is restored. */
 export const Default: Story = {
   beforeEach: () => {
     const prev = localStorage.getItem("dashboardLayout");
@@ -43,28 +45,42 @@ export const Default: Story = {
       else localStorage.setItem("dashboardLayout", prev);
     };
   },
-  parameters: {
-    // KNOWN BUG: DashboardItem's charts render <canvas> without accessible text, and the
-    // header text has insufficient contrast in some palettes; tracked in the bug report.
-    a11y: { test: "todo" },
-  },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll("canvas").length).toBe(2);
-    // KNOWN BUG: header title is hard-coded to "Title" regardless of item data.
-    await expect(within(canvasElement).getAllByText("Title")).toHaveLength(2);
+    await waitFor(() => expect(canvasElement.querySelectorAll("canvas").length).toBe(2));
+    // Each item shows its own title.
+    await expect(within(canvasElement).getByText("Requests")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("Errors")).toBeInTheDocument();
   },
 };
 
-/** KNOWN BUG: with no saved layout, nothing renders (initial layout generation is commented out). */
+/** Without a saved layout, positions are generated from each item's `ratio`. */
 export const NoSavedLayout: Story = {
   beforeEach: () => {
     const prev = localStorage.getItem("dashboardLayout");
     localStorage.removeItem("dashboardLayout");
     return () => {
       if (prev !== null) localStorage.setItem("dashboardLayout", prev);
+      else localStorage.removeItem("dashboardLayout");
     };
   },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll("canvas").length).toBe(0);
+    await waitFor(() => expect(canvasElement.querySelectorAll("canvas").length).toBe(2));
+    // Width comes from the container, not window.innerWidth.
+    const grid = canvasElement.querySelector(".react-grid-layout") as HTMLElement;
+    await expect(Math.abs(grid.offsetWidth - canvasElement.clientWidth)).toBeLessThan(40);
+  },
+};
+
+/** `storageKey` scopes persistence; items without `title` use `defaultTitle`. */
+export const CustomStorageKey: Story = {
+  args: {
+    storageKey: "story-dashboard",
+    defaultTitle: "Untitled",
+    dashboards: dashboards.map(({ title: _title, ...item }) => item),
+  },
+  beforeEach: () => () => localStorage.removeItem("story-dashboard"),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(within(canvasElement).getAllByText("Untitled")).toHaveLength(2));
+    await waitFor(() => expect(localStorage.getItem("story-dashboard")).not.toBeNull());
   },
 };

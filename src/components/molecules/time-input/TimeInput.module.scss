@@ -1,0 +1,92 @@
+.timeInput {
+  max-width: 100%;
+}
+
+// In a very narrow row the segments wrap instead of spilling out.
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmentWrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.separator {
+  padding-inline: var(--spacing-1);
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+// Beats the row's "inputs fill the width" rule: a segment is as wide as its two digits.
+.group .segmentWrap > .segment.segment {
+  width: calc(2ch + var(--spacing-3) * 2);
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-xs);
+  text-align: center;
+  caret-color: transparent;
+  cursor: default;
+  transition: background var(--transition-fast);
+
+  &::selection {
+    background: transparent;
+  }
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  &:focus {
+    background: var(--color-accent-subtle-2) !important;
+    color: var(--color-text-primary);
+  }
+
+  &:focus::placeholder {
+    color: var(--color-text-secondary);
+  }
+
+  &.period {
+    width: calc(3ch + var(--spacing-3) * 2);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--size-icon-btn);
+  height: var(--size-icon-btn);
+  margin-inline-start: var(--spacing-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group .segmentWrap > .segment.segment {
+    transition: none;
+  }
+}

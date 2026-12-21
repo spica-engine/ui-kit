@@ -24,9 +24,6 @@ const meta = {
     file: { control: "object" },
   },
   decorators: [(Story) => <div style={{ width: 280 }}><Story /></div>],
-  // KNOWN BUG: react-dropzone's hidden <input type="file"> has no label (axe "label"), and the
-  // delete button (WithFile) is icon-only without aria-label (axe "button-name").
-  parameters: { a11y: { test: "todo" } },
 } satisfies Meta<typeof StorageMinimizedInput>;
 
 export default meta;
@@ -43,6 +40,7 @@ export const Default: Story = {
 export const Upload: Story = {
   play: async ({ canvasElement, args }) => {
     const input = canvasElement.querySelector('input[type="file"]') as HTMLInputElement;
+    await expect(input).toHaveAccessibleName("Upload file");
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     await userEvent.upload(input, file);
     await expect(args.onUpload).toHaveBeenCalledWith(file);
@@ -54,7 +52,7 @@ export const WithFile: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("invoice-2026.pdf")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button"));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove file" }));
     await expect(args.onDelete).toHaveBeenCalledTimes(1);
   },
 };

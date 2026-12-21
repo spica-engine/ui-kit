@@ -56,8 +56,6 @@ export const Default: Story = {
 
 export const Empty: Story = {
   args: { value: "" },
-  // KNOWN BUG: placeholder text #9ca3af on #f7f7f7 = 2.36:1 (axe "color-contrast").
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("Write something…")).toBeInTheDocument();
   },
@@ -65,7 +63,6 @@ export const Empty: Story = {
 
 export const EditAndSave: Story = {
   args: { value: "" },
-  parameters: { a11y: { test: "todo" } }, // same placeholder contrast bug as Empty
   play: async ({ canvasElement, args }) => {
     const popover = await openEditor(canvasElement, "Write something…");
     const editor = await waitFor(() => {
@@ -78,6 +75,16 @@ export const EditAndSave: Story = {
     await userEvent.click(within(popover).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(expect.stringContaining("Typed")));
     await expect(args.onChange).toHaveBeenCalledWith(expect.stringContaining("Typed"));
+  },
+};
+
+/** Keyboard: Enter on the focused cell opens the editor. */
+export const KeyboardOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button");
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(document.querySelector("[data-popover-content]")).not.toBeNull());
   },
 };
 

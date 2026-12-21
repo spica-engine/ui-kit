@@ -19,14 +19,6 @@ const meta = {
     iconName: { control: "text" },
     onChange: { description: "Called with the number, or undefined when cleared" },
   },
-  parameters: {
-    a11y: {
-      // KNOWN BUG: field header/description use --color-text-muted (#9ca3af) and the type badge
-      // --color-text-faint (#c5cad4) -> axe color-contrast (2.2:1 / 1.4:1). Rule disabled here so
-      // other a11y rules still gate the tests; see the bug report.
-      config: { rules: [{ id: "color-contrast", enabled: false }] },
-    },
-  },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     useEffect(() => setValue(args.value), [args.value]);
@@ -52,6 +44,10 @@ export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const input = within(canvasElement).getByPlaceholderText("Enter Age");
     await expect(input).toHaveAttribute("type", "number");
+    await expect(within(canvasElement).getByRole("spinbutton", { name: "Age" })).toBe(input);
+    await expect(within(canvasElement).queryByText("number")).toBeNull();
+    // Placeholder is not monospace.
+    await expect(getComputedStyle(input, "::placeholder").fontFamily).not.toMatch(/mono/i);
     await userEvent.type(input, "4");
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(4));
     await userEvent.type(input, "2");
@@ -81,14 +77,8 @@ export const WithOptions: Story = {
   },
 };
 
-/**
- * KNOWN BUG (atoms/input/Input.tsx): the inner Input fires onChange through a setTimeout
- * "debounce" and re-syncs its local state from the `value` prop, so in a controlled setup
- * fast typing drops characters (typing "hello" yields "hlo"). Excluded from the test run
- * (`!test`) but kept so the failure is visible in the Interactions panel.
- */
-export const RapidTypingKnownBug: Story = {
-  tags: ["!test"],
+/** Controlled + fast typing: no characters are dropped. */
+export const RapidTyping: Story = {
   play: async ({ canvasElement }) => {
     const input = within(canvasElement).getByPlaceholderText("Enter Age");
     await userEvent.type(input, "12345");

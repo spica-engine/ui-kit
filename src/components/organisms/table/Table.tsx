@@ -215,6 +215,25 @@ const TableBase = <TRow = any,>({
     };
   }, []);
 
+  const resizeByKeyboard = useCallback(
+    (e: React.KeyboardEvent, columnKey: string) => {
+      const step = e.shiftKey ? 50 : 10;
+      let delta = 0;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = step;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -step;
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      const col = columns.find((c) => c.key === columnKey);
+      const colMinWidth = parsePx(col?.minWidth) || MIN_COLUMN_WIDTH;
+      setColumnWidths((prev) => {
+        const current = prev.get(columnKey) ?? 150;
+        return new Map(prev).set(columnKey, Math.max(colMinWidth, current + delta));
+      });
+    },
+    [columns]
+  );
+
   // ── Row click ──────────────────────────────────────────────────────────────
   const handleRowClick = useCallback(
     (row: TRow, rowIndex: number, event: React.MouseEvent<HTMLTableRowElement>) => {
@@ -258,9 +277,17 @@ const TableBase = <TRow = any,>({
                 >
                   <div className={styles.thContent}>{col.header}</div>
                   {!isNoResize && (
+                    // Keyboard accessible splitter: focus + ArrowLeft/ArrowRight resize.
                     <div
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={`Resize ${typeof col.header === "string" ? col.header : col.key} column`}
+                      aria-valuenow={columnWidths.get(col.key) ?? 150}
+                      aria-valuemin={parsePx(col.minWidth) || MIN_COLUMN_WIDTH}
+                      tabIndex={0}
                       className={styles.thResizer}
                       onMouseDown={(e) => handleResizerMouseDown(e, col.key)}
+                      onKeyDown={(e) => resizeByKeyboard(e, col.key)}
                     />
                   )}
                 </th>
@@ -296,6 +323,23 @@ const TableBase = <TRow = any,>({
                   key={rowIndex}
                   className={`${styles.tr} ${onRowClick ? styles.trClickable : ""}`}
                   onClick={(e) => handleRowClick(row, rowIndex, e)}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          // Only when the row itself is focused (not a control inside it).
+                          if (e.target !== e.currentTarget) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleRowClick(
+                              row,
+                              rowIndex,
+                              e as unknown as React.MouseEvent<HTMLTableRowElement>
+                            );
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((col) => {
                     const isFixed = fixedColumns.includes(col.key);

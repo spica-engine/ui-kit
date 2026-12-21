@@ -6,9 +6,10 @@ import styles from "./StorageMinimized.module.scss";
 import Button from "components/atoms/button/Button";
 import Icon from "components/atoms/icon/Icon";
 import Text from "components/atoms/text/Text";
-import Dropzone from "react-dropzone";
+import useFileDrop from "@custom-hooks/useFileDrop";
 import FlexElement from "components/atoms/flex-element/FlexElement";
 import { TypeFile } from "utils/interface";
+import { cx } from "@utils/cx";
 
 export type TypeStorageMinimized = {
   file?: TypeFile;
@@ -16,6 +17,10 @@ export type TypeStorageMinimized = {
   onUpload?: (file: File) => void;
   onClickShowFileSelect?: () => void;
   onDelete?: () => void;
+  /** Accessible name of the hidden file input. */
+  inputAriaLabel?: string;
+  /** Accessible name of the delete button. */
+  deleteButtonAriaLabel?: string;
 } & TypeFluidContainer;
 
 const StorageMinimized: FC<TypeStorageMinimized> = ({
@@ -24,9 +29,14 @@ const StorageMinimized: FC<TypeStorageMinimized> = ({
   onUpload,
   onClickShowFileSelect,
   onDelete,
+  inputAriaLabel = "Upload file",
+  deleteButtonAriaLabel = "Remove file",
   ...props
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
+  const { rootProps, inputProps, isDragActive } = useFileDrop({
+    onFiles: ([dropped]) => onUpload?.(dropped),
+  });
 
   return (
     <FluidContainer
@@ -36,34 +46,18 @@ const StorageMinimized: FC<TypeStorageMinimized> = ({
       mode="fill"
       root={{
         children: (
-          <Dropzone
-            multiple={false}
-            onDrop={(acceptedFiles) => {
-              if (!acceptedFiles.length) return;
-              onUpload?.(acceptedFiles[0]);
-            }}
+          <FlexElement
+            className={cx(styles.storage, isDragActive && styles.dragActive)}
+            alignment="leftCenter"
+            dimensionX="fill"
+            gap={10}
+            {...rootProps}
+            onClick={() => onClickShowFileSelect?.()}
           >
-            {({ getRootProps, getInputProps }) => {
-              const handleClick = () => {
-                onClickShowFileSelect?.();
-              };
-
-              return (
-                <FlexElement
-                  className={styles.storage}
-                  alignment="leftCenter"
-                  dimensionX="fill"
-                  gap={10}
-                  {...getRootProps()}
-                  onClick={handleClick}
-                >
-                  <Icon name="storage" size={14} />
-                  <Text className={styles.text}>{file ? file.name : placeholder}</Text>
-                  <input {...getInputProps()} />
-                </FlexElement>
-              );
-            }}
-          </Dropzone>
+            <Icon name="storage" size={14} />
+            <Text className={styles.text}>{file ? file.name : placeholder}</Text>
+            <input {...inputProps} aria-label={inputAriaLabel} />
+          </FlexElement>
         ),
       }}
       suffix={{
@@ -73,11 +67,13 @@ const StorageMinimized: FC<TypeStorageMinimized> = ({
             children={<Icon name="close" />}
             color="transparent"
             onClick={onDelete}
+            aria-label={deleteButtonAriaLabel}
+            type="button"
           />
         ),
       }}
       {...props}
-      className={`${props.className} ${styles.storageMinimized}`}
+      className={cx(props.className, styles.storageMinimized)}
     />
   );
 };
