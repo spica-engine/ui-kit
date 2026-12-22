@@ -1,0 +1,17 @@
+.pagedTable {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.pagination {
+  flex: none;
+  padding: var(--spacing-7) var(--spacing-10);
+  border-top: 1px solid var(--color-border);
+}

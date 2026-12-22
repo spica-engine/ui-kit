@@ -53,7 +53,7 @@
 // Left prefix icon slot (single trigger)
 .prefixSlot {
   width: 36px;
-  border-right: 1px solid var(--color-border);
+  border-inline-end: 1px solid var(--color-border);
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
@@ -89,7 +89,7 @@
   }
 
   &.arrowBtnOpen {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 }
 
@@ -159,7 +159,7 @@
 .msControls {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
   align-self: flex-start;
   margin-top: 2px;
@@ -200,6 +200,8 @@
 
 .selectDropdown {
   position: fixed;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
   border-radius: var(--radius-md);
   z-index: 1000;
   box-shadow: var(--shadow-lg);
@@ -234,6 +236,8 @@
 
 // Scrollable option list
 .optionList {
+  width: 100%;
+  box-sizing: border-box;
   max-height: 220px;
   overflow-y: auto;
   padding: var(--spacing-4);
@@ -273,7 +277,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--font-size-sm);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 500;
   transition: background var(--transition-fast);
 
@@ -311,12 +315,25 @@
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
+  flex-wrap: wrap;
   gap: var(--spacing-8);
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.selectAll,
+.clearAll {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
 }
 
 .selectAll {
   font-size: var(--font-size-xs);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
   font-weight: 500;
   transition: opacity var(--transition-fast);
@@ -341,9 +358,13 @@
   font-size: var(--font-size-2xs);
   font-weight: 600;
   background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   padding: 2px var(--spacing-7);
   border-radius: var(--radius-sm);
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 

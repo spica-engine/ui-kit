@@ -56,7 +56,11 @@ export default function FontSize({
   };
 
   return (
-    <DropDown buttonOnClick={() => {}} buttonLabel={`${inputValue}px`}>
+    <DropDown
+      buttonOnClick={() => {}}
+      buttonLabel={`${inputValue}px`}
+      buttonAriaLabel="Formatting options for font size"
+    >
       {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72].map((el) => (
         <DropDownItem key={el} onClick={() => handleClickOption(el)}>
           <span className="text">{el}</span>

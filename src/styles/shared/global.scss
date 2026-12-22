@@ -1,5 +1,7 @@
 .flexElement {
   display: flex;
+  // Long words (ids, URLs) break instead of pushing the layout wider.
+  overflow-wrap: anywhere;
 
   &.horizontal {
     flex-direction: row;
@@ -68,6 +70,7 @@
 
   &.dimensionXhug {
     width: max-content;
+    max-width: 100%;
   }
 
   &.dimensionYfill {
@@ -77,4 +80,30 @@
   &.dimensionYhug {
     height: max-content;
   }
+}
+
+// ── Keyboard focus ────────────────────────────────────────────────────────
+// Many components reset `outline: none`; always show a ring for keyboard focus.
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="option"]:focus-visible,
+[role="combobox"]:focus-visible,
+[role="switch"]:focus-visible,
+[role="checkbox"]:focus-visible,
+[role="treeitem"]:focus-visible,
+[role="row"]:focus-visible,
+[role="separator"]:focus-visible {
+  outline: 2px solid var(--color-accent) !important;
+  outline-offset: 2px;
+}
+
+// Flex items default to min-width: auto, which stops them shrinking below their content;
+// long text then pushes the element out of its container. Form fields keep the default
+// (several size themselves with flex-basis 0 and rely on it). :where() keeps this at zero
+// specificity, so a component's own min-width always wins.
+:where(.flexElement:not(input, textarea, select)) {
+  min-width: 0;
 }

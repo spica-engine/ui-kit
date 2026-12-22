@@ -1,5 +1,6 @@
 import Input from "@atoms/input/Input";
-import React, { FC, memo, useEffect, useState } from "react";
+import React, { FC, memo, useEffect, useId, useRef, useState } from "react";
+import { cx } from "@utils/cx";
 import Chip from "@atoms/chip/Chip";
 import styles from "./ChipInput.module.scss";
 import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
@@ -12,17 +13,22 @@ export type TypeChipInput = {
   value: string[] | number[];
   allowDuplicateValues?: boolean;
   valueType?: "string" | "number";
+  /** Accessible name of the text field (defaults to the placeholder). */
+  inputAriaLabel?: string;
 } & TypeFlexElement;
 
 const ChipInput: FC<TypeChipInput> = ({
   label,
-  placeholder = "Enter a value than press enter",
+  placeholder = "Type a value and press Enter",
   onChange,
   value,
   allowDuplicateValues = false,
   valueType = "string",
+  inputAriaLabel,
   ...props
 }) => {
+  const errorId = useId();
+  const prevValueTypeRef = useRef(valueType);
   const [inputValue, setInputValue] = useState<string>("");
   const [error, setError] = useState<string | undefined>();
 
@@ -45,7 +51,10 @@ const ChipInput: FC<TypeChipInput> = ({
     setError(undefined);
   }, [inputValue]);
 
+  // Re-coerce the chips only when `valueType` actually changes — never on mount.
   useEffect(() => {
+    if (prevValueTypeRef.current === valueType) return;
+    prevValueTypeRef.current = valueType;
     let newChips = [];
     if (valueType === "number") {
       newChips = value.filter((i) => !isNaN(Number(i))).map((i) => Number(i));
@@ -68,7 +77,7 @@ const ChipInput: FC<TypeChipInput> = ({
       direction="wrap"
       alignment="leftCenter"
       {...props}
-      className={`${styles.chipInputContainer} ${props.className}`}
+      className={cx(styles.chipInputContainer, props.className)}
     >
       {value.map((chip, index) => (
         <Chip
@@ -83,14 +92,17 @@ const ChipInput: FC<TypeChipInput> = ({
         value={inputValue}
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={handleKeyDown}
+        aria-label={inputAriaLabel ?? placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
       />
       <div className={styles.errorTextContainer}>
         {error && (
-          <Text className={styles.errorText} variant="danger">
+          <Text className={styles.errorText} variant="danger" id={errorId} role="alert">
             {error}
           </Text>
         )}
-      </div>{" "}
+      </div>
     </FlexElement>
   );
 };

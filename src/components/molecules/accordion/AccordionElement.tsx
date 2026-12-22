@@ -1,4 +1,4 @@
-import React, { memo, useRef } from "react";
+import React, { memo, useId, useRef } from "react";
 import styles from "./Accordion.module.scss";
 import { TypeAccordionElement } from "./Accordion.types";
 
@@ -27,6 +27,9 @@ const AccordionElement: React.FC<TypeAccordionElement> = ({
   chevronSize = 13,
   mountContent = "always",
 }) => {
+  const baseId = useId();
+  const headerId = `${baseId}-header`;
+  const bodyId = `${baseId}-body`;
   const hasBeenOpened = useRef(false);
   if (isOpen && !hasBeenOpened.current) {
     hasBeenOpened.current = true;
@@ -71,9 +74,23 @@ const AccordionElement: React.FC<TypeAccordionElement> = ({
   return (
     <div className={itemClass}>
       <div
+        id={headerId}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-expanded={!!isOpen}
+        aria-controls={shouldMount ? bodyId : undefined}
+        aria-disabled={disabled || undefined}
         className={headerClass}
         style={headingPadding ? { padding: headingPadding } : undefined}
         onClick={disabled ? undefined : onClick}
+        onKeyDown={(e) => {
+          // Ignore keys coming from interactive children rendered inside the title.
+          if (disabled || e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick?.();
+          }
+        }}
       >
         <div className={styles.titleRow}>
           {icon && <span className={styles.iconSlot}>{icon}</span>}
@@ -89,7 +106,7 @@ const AccordionElement: React.FC<TypeAccordionElement> = ({
         </div>
 
         {!disableSuffixIcon && (
-          <span className={chevronClass}>
+          <span className={chevronClass} aria-hidden="true">
             <svg
               width={chevronSize}
               height={chevronSize}
@@ -107,7 +124,14 @@ const AccordionElement: React.FC<TypeAccordionElement> = ({
       </div>
 
       {shouldMount && (
-        <div className={bodyClass}>
+        <div
+          id={bodyId}
+          role="region"
+          aria-labelledby={headerId}
+          className={bodyClass}
+          // Collapsed content is out of the tab order / accessibility tree.
+          inert={!isOpen}
+        >
           <div
             className={styles.bodyInner}
             style={bodyPadding ? { padding: bodyPadding } : undefined}

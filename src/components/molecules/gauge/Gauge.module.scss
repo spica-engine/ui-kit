@@ -1,0 +1,106 @@
+.accent {
+  --tone: var(--color-accent);
+}
+.success {
+  --tone: var(--color-green);
+}
+.warning {
+  --tone: var(--color-amber);
+}
+.danger {
+  --tone: var(--color-red);
+}
+
+.gauge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-5);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+}
+
+.dial {
+  position: relative;
+  width: 100%;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.track,
+.fill {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--color-surface-3);
+}
+
+.fill {
+  stroke: var(--tone);
+  transition: stroke-dasharray var(--transition-panel), stroke var(--transition-base);
+}
+
+.readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 18%;
+  text-align: center;
+
+  .ring & {
+    justify-content: center;
+  }
+
+  // Sit in the bowl of the arch, resting on its baseline.
+  .semicircle & {
+    justify-content: flex-end;
+  }
+}
+
+.value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.label {
+  max-width: 100%;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}

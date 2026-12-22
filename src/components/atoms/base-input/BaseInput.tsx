@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { cloneElement, useEffect, useId, useRef, useState } from "react";
+import { cx } from "@utils/cx";
 import InputGroup from "./InputGroup";
 import { TypeFluidContainer } from "../fluid-container/FluidContainer";
 import styles from "./BaseInput.module.scss";
 import Text, { TypeText } from "../text/Text";
 import FlexElement, { TypeFlexElement } from "../flex-element/FlexElement";
 import { useOnClickOutside } from "custom-hooks/useOnClickOutside";
+import { hasValue } from "../inputs/normal/shared/InputRow";
 
 export type TypeBaseInputProps = {
   errorMessage?: string;
@@ -28,6 +30,8 @@ export type TypeBaseInputProps = {
   forceFocus?: boolean;
   onFocusChange?: (isFocused: boolean) => void;
   dropDownRef?: React.RefObject<HTMLElement | null>;
+  /** id of the label element. The child input gets `aria-labelledby` pointing to it. */
+  labelId?: string;
 } & TypeFlexElement;
 
 const BaseInput = ({
@@ -43,8 +47,21 @@ const BaseInput = ({
   children,
   forceFocus = false,
   dropDownRef,
+  labelId: labelIdProp,
   ...props
 }: TypeBaseInputProps) => {
+  const generatedId = useId();
+  const labelId = labelIdProp ?? labelProps?.root?.id ?? `${generatedId}-label`;
+  const helperId = `${generatedId}-helper`;
+  const hasLabel = !!labelProps?.root?.children;
+  const hasHelper = !!(errorMessage || description);
+  const childProps = children.props as Record<string, unknown>;
+  // Tie the visible label / helper text to the input (aria-labelledby / aria-describedby).
+  const describedChild = cloneElement(children, {
+    ...(hasLabel && !childProps["aria-labelledby"] ? { "aria-labelledby": labelId } : {}),
+    ...(hasHelper && !childProps["aria-describedby"] ? { "aria-describedby": helperId } : {}),
+    ...(errorMessage && childProps["aria-invalid"] === undefined ? { "aria-invalid": true } : {}),
+  } as Record<string, unknown>);
   const [isFocused, setIsFocused] = useState(forceFocus);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -64,6 +81,9 @@ const BaseInput = ({
     },
   });
 
+  // Same look as InputRow: the field is "active" while focused or holding a value.
+  const active = isFocused || hasValue(children.props.value);
+
   const handleClick = (e: React.MouseEvent) => {
     if (disabled || readonly) return;
     if (!containerRef.current?.contains(e.target as Node)) {
@@ -79,35 +99,35 @@ const BaseInput = ({
       direction="vertical"
       gap={2}
       {...props}
-      className={`${disabled ? styles.disabled : ""} ${props.className}`}
+      className={cx(disabled && styles.disabled, props.className)}
     >
       <FlexElement
         dimensionX="fill"
         gap={15}
         {...inputContainerProps}
-        className={`${styles.baseInputContainer} ${inputContainerProps?.className} ${
-          isFocused ? styles.containerFocused : ""
-        }`}
+        className={cx(
+          styles.baseInputContainer,
+          inputContainerProps?.className,
+          isFocused && styles.containerFocused,
+          active && styles.active
+        )}
       >
         <InputGroup.Label
           prefix={{
             children: labelProps?.prefix?.children,
             ...labelProps?.prefix,
           }}
+          {...labelProps}
           root={{
             children: labelProps?.root?.children,
             ...labelProps?.root,
+            id: labelId,
           }}
-          {...labelProps}
-          isFocused={isFocused || !!children.props.value}
-          className={
-            isFocused || !!children.props.value
-              ? labelProps?.focusedClassName || styles.focused
-              : ""
-          }
+          isFocused={active}
+          className={cx(labelProps?.className, active && (labelProps?.focusedClassName || styles.focused))}
           dividerClassName={labelProps?.dividerClassName}
         />
-        {children}
+        {describedChild}
       </FlexElement>
 
       {(errorMessage || description) && (
@@ -115,13 +135,15 @@ const BaseInput = ({
           alignment="leftCenter"
           dimensionX="fill"
           {...helperTextContainerProps}
-          className={`${styles.helperText} ${helperTextContainerProps?.className}`}
+          className={cx(styles.helperText, helperTextContainerProps?.className)}
         >
           <Text
             {...helperTextProps}
             size="xsmall"
             variant={errorMessage ? "danger" : "secondary"}
-            className={`${helperTextProps?.className}`}
+            className={helperTextProps?.className}
+            id={helperId}
+            role={errorMessage ? "alert" : undefined}
           >
             {errorMessage || description}
           </Text>

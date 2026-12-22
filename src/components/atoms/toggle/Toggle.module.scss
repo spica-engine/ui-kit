@@ -1,0 +1,100 @@
+@use "styles/mixins";
+
+.toggle {
+  // Pressed colours; a ToggleGroup overrides them to match the segmented-control look.
+  --toggle-pressed-bg: var(--color-accent-subtle-2);
+  --toggle-pressed-color: var(--color-accent-text);
+  --toggle-pressed-shadow: none;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-4);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+
+  &.md {
+    height: 28px;
+    padding: 0 var(--spacing-9);
+    font-size: var(--font-size-base);
+  }
+
+  &.sm {
+    height: 22px;
+    padding: 0 var(--spacing-6);
+    font-size: var(--font-size-sm);
+  }
+
+  &.iconOnly {
+    padding: 0;
+    aspect-ratio: 1;
+  }
+
+  &:hover:not(:disabled):not(.pressed) {
+    background: var(--color-surface-3);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    @include mixins.focusRing;
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: var(--opacity-disabled);
+  }
+}
+
+.outline {
+  border-color: var(--color-border-mid);
+  background: var(--color-surface);
+
+  &:hover:not(:disabled):not(.pressed) {
+    background: var(--color-surface-2);
+  }
+
+  &.pressed {
+    border-color: color-mix(in srgb, var(--color-accent-text) 45%, transparent);
+  }
+}
+
+.pressed {
+  background: var(--toggle-pressed-bg);
+  color: var(--toggle-pressed-color);
+  box-shadow: var(--toggle-pressed-shadow);
+}
+
+.icon {
+  flex-shrink: 0;
+  color: inherit !important;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle {
+    transition: none;
+  }
+}

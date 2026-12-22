@@ -2,6 +2,7 @@ import React, { FC, useEffect, useState, useRef, useCallback } from "react";
 import { NotificationItemProps } from "./types";
 import Icon from "../../atoms/icon/Icon";
 import styles from "./Notification.module.scss";
+import { getNotificationKind } from "./notificationUtils";
 
 function NotificationItem({
   notification,
@@ -148,51 +149,7 @@ function NotificationItem({
     };
   }, [stopTimer]);
 
-  const getNotificationType = () => {
-    if (
-      React.isValidElement(config.icon) &&
-      typeof config.icon.props === "object" &&
-      config.icon.props &&
-      "className" in config.icon.props &&
-      typeof config.icon.props.className === "string"
-    ) {
-      const className = config.icon.props.className;
-      if (className.includes("success")) return "success";
-      if (className.includes("error")) return "error";
-      if (className.includes("warning")) return "warning";
-      if (className.includes("info")) return "info";
-      if (className.includes("loading")) return "loading";
-    }
-    return "default";
-  };
-
-  const getAriaRole = () => {
-    if (
-      React.isValidElement(config.icon) &&
-      typeof config.icon.props === "object" &&
-      config.icon.props &&
-      "className" in config.icon.props &&
-      typeof config.icon.props.className === "string" &&
-      config.icon.props.className.includes("error")
-    ) {
-      return "alert";
-    }
-    return "status";
-  };
-
-  const getAriaLive = () => {
-    if (
-      React.isValidElement(config.icon) &&
-      typeof config.icon.props === "object" &&
-      config.icon.props &&
-      "className" in config.icon.props &&
-      typeof config.icon.props.className === "string" &&
-      config.icon.props.className.includes("error")
-    ) {
-      return "assertive" as const;
-    }
-    return "polite" as const;
-  };
+  const notificationType = getNotificationKind(config.icon);
 
   const showCloseButton = config.closable !== false;
 
@@ -217,10 +174,13 @@ function NotificationItem({
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       tabIndex={config.btn ? 0 : -1}
-      role={getAriaRole()}
-      aria-live={getAriaLive()}
+      // Announcements go through the provider's single live region; the toast itself is
+      // just a labelled group.
+      role="group"
+      aria-roledescription="notification"
+      aria-label={notificationType === "default" ? "Notification" : notificationType}
       data-placement={notification.placement}
-      data-type={getNotificationType()}
+      data-type={notificationType}
       data-rtl={rtl}
     >
       {config.icon && <div className={styles.notificationIcon}>{config.icon}</div>}

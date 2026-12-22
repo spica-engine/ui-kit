@@ -1,8 +1,8 @@
-import { FC, memo } from "react";
+import { FC, memo, useId, useRef } from "react";
+import { cx } from "@utils/cx";
+import InputRow from "../shared/InputRow";
 import styles from "./Boolean.module.scss";
-import Text from "@atoms/text/Text";
-import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
-import Icon from "@atoms/icon/Icon";
+import { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import { IconName } from "@utils/iconList";
 
 export type TypeBooleanInput = {
@@ -14,6 +14,10 @@ export type TypeBooleanInput = {
   onChange?: (checked: boolean) => void;
   iconName?: IconName;
   className?: string;
+  /** Show "true"/"false" text next to the toggle (off by default; `hideLabel` still hides it). */
+  showValueLabel?: boolean;
+  /** Show the small type badge next to the label (hidden by default). */
+  showTypeBadge?: boolean;
 };
 
 const BooleanInput: FC<TypeBooleanInput & TypeFlexElement> = ({
@@ -25,8 +29,15 @@ const BooleanInput: FC<TypeBooleanInput & TypeFlexElement> = ({
   onChange,
   iconName = "fieldBoolean" as IconName,
   className,
+  showValueLabel = false,
+  showTypeBadge = false,
+  "aria-label": ariaLabel,
   ...props
 }) => {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const descriptionId = `${id}-description`;
+  const switchRef = useRef<HTMLDivElement>(null);
   const handleToggle = () => {
     if (!disabled) onChange?.(!checked);
   };
@@ -39,40 +50,43 @@ const BooleanInput: FC<TypeBooleanInput & TypeFlexElement> = ({
   };
 
   return (
-    <FlexElement
-      direction="vertical"
-      alignment="leftTop"
-      dimensionX="fill"
-      {...props}
-      className={`${styles.field} ${className ?? ""}`}
+    <InputRow
+      className={cx(styles.field, className)}
+      style={props.style}
+      label={label}
+      icon={iconName}
+      labelId={labelId}
+      filled={checked}
+      disabled={disabled}
+      description={description}
+      descriptionId={descriptionId}
+      suffix={showTypeBadge ? <span className={styles.fieldType}>boolean</span> : undefined}
+      onRowClick={(e) => {
+        // Clicking the label area moves focus to the switch (the switch itself toggles).
+        if (!(e.target as HTMLElement).closest('[role="switch"]')) switchRef.current?.focus();
+      }}
     >
-      {label && (
-        <div className={styles.fieldHead}>
-          <div className={styles.fieldName}>
-            <Icon className={styles.icon} name={iconName} />
-            <span>{label}</span>
-          </div>
-          <span className={styles.fieldType}>boolean</span>
-        </div>
-      )}
       <div className={styles.toggleRow}>
         <div
+          ref={switchRef}
           role="switch"
           aria-checked={checked}
-          aria-disabled={disabled}
+          aria-disabled={disabled || undefined}
+          aria-label={label ? undefined : ariaLabel}
+          aria-labelledby={label ? labelId : undefined}
+          aria-describedby={description ? descriptionId : undefined}
           tabIndex={disabled ? -1 : 0}
           onClick={handleToggle}
           onKeyDown={handleKeyDown}
-          className={`${styles.toggle} ${checked ? styles.toggleOn : ""} ${disabled ? styles.toggleDisabled : ""}`}
+          className={cx(styles.toggle, checked && styles.toggleOn, disabled && styles.toggleDisabled)}
         />
-        <span className={styles.toggleLabel}>{!hideLabel && (checked ? "true" : "false")}</span>
+        {showValueLabel && !hideLabel && (
+          <span className={styles.toggleLabel} aria-hidden="true">
+            {checked ? "true" : "false"}
+          </span>
+        )}
       </div>
-      {description && (
-        <Text size="xsmall" variant="secondary" className={styles.description}>
-          {description}
-        </Text>
-      )}
-    </FlexElement>
+    </InputRow>
   );
 };
 

@@ -1,8 +1,8 @@
-import { FC, memo } from "react";
+import { FC, KeyboardEvent, memo, MouseEvent } from "react";
 import styles from "./SelectOption.module.scss";
 import FluidContainer, { TypeFluidContainer } from "../fluid-container/FluidContainer";
-import Checkbox from "../checkbox/Checkbox";
 import Text from "../text/Text";
+import { cx } from "@utils/cx";
 
 export type TypeLabeledValue = {
   value: string | number;
@@ -15,45 +15,53 @@ export type TypeSelectOption = {
   selected?: boolean;
   multiple?: boolean;
   disabled?: boolean;
+  /** Marks the keyboard-highlighted option (aria-activedescendant target). */
+  active?: boolean;
 };
 
+/**
+ * A single option of a listbox (`role="option"`). Render it inside an element with
+ * `role="listbox"`. When `disabled`, clicks are ignored.
+ */
 const SelectOption: FC<TypeSelectOption & TypeFluidContainer> = ({
   option,
   selected,
   multiple,
   disabled,
-  onSelect,
+  active,
   onClick,
+  onKeyDown,
+  className,
+  root,
   ...props
 }) => {
-  const { value, label, description } =
+  const { label, description } =
     typeof option === "object"
-      ? { value: option.value, label: option.label, description: option.description }
-      : { value: option, label: String(option), description: undefined };
+      ? { label: option.label, description: option.description }
+      : { label: String(option), description: undefined };
+
+  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    onClick?.(e);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e);
+    if (e.defaultPrevented || disabled) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick?.(e as unknown as MouseEvent<HTMLDivElement>);
+    }
+  };
 
   return (
     <FluidContainer
       dimensionX="fill"
-      dimensionY={36}
       alignment="leftCenter"
-      onClick={onClick}
-      root={{
-        children: (
-          <Checkbox
-            disabled={disabled}
-            dimensionX="fill"
-            checked={selected}
-            label={label}
-            alignment="leftCenter"
-            prefix={multiple ? undefined : { children: null }}
-            root={{
-              className: `${props.root?.className} ${styles.displayer}`,
-            }}
-            labelProps={{ className: styles.displayer }}
-          />
-        ),
-        dimensionX: "fill",
-      }}
+      role="option"
+      aria-selected={!!selected}
+      aria-disabled={disabled || undefined}
+      gap={8}
       suffix={
         description
           ? {
@@ -68,7 +76,34 @@ const SelectOption: FC<TypeSelectOption & TypeFluidContainer> = ({
           : undefined
       }
       {...props}
-      className={`${styles.option} ${selected && styles.selected} ${disabled && styles.disabled} ${props.className || ""}`}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      prefix={
+        multiple
+          ? {
+              children: (
+                <span className={cx(styles.box, selected && styles.boxChecked)} aria-hidden="true" />
+              ),
+              dimensionX: "hug",
+              ...props.prefix,
+            }
+          : props.prefix
+      }
+      root={{
+        dimensionX: "fill",
+        alignment: "leftCenter",
+        ...root,
+        children: root?.children ?? (
+          <Text className={cx(root?.className, styles.displayer)}>{label}</Text>
+        ),
+      }}
+      className={cx(
+        styles.option,
+        selected && styles.selected,
+        disabled && styles.disabled,
+        active && styles.active,
+        className
+      )}
     />
   );
 };

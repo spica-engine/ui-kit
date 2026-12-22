@@ -1,4 +1,5 @@
 import React, { FC, memo } from "react";
+import { cx } from "@utils/cx";
 import styles from "./ModalBody.module.scss";
 import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 
@@ -9,7 +10,7 @@ export type TypeModalBody = {
 const ModalBody: FC<TypeModalBody> = ({ className, children, ...props }) => {
   return (
     <FlexElement
-      className={`${styles.modalBody} ${className}`}
+      className={cx(styles.modalBody, className)}
       {...{ alignment: "top", dimensionX: "fill", dimensionY: "fill", ...props }}
       children={children}
     />

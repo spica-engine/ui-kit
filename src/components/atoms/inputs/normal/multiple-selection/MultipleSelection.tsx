@@ -6,6 +6,7 @@ import styles from "./MultipleSelection.module.scss";
 import Select, { TypeSelectRef } from "@molecules/select/Select";
 import { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import { TypeFluidContainer } from "@atoms/fluid-container/FluidContainer";
+import { cx } from "@utils/cx";
 
 export type TypeMultipleSelectionInput<T = string | number> = {
   label: string;
@@ -59,7 +60,7 @@ const MultipleSelectionInput = <T extends string | number>({
           ),
         },
       }}
-      inputContainerProps={{ className: `${styles.baseInput} ${inputContainerClassName}` }}
+      inputContainerProps={{ className: cx(styles.baseInput, inputContainerClassName) }}
       {...props}
     >
       <Select
@@ -69,12 +70,13 @@ const MultipleSelectionInput = <T extends string | number>({
         options={options || []}
         value={value}
         placeholder=""
+        aria-label={label}
         multiple={true}
         onChange={(value) => {
           onChange?.(value as T[]);
         }}
         {...selectProps}
-        className={`${styles.select} ${selectProps?.className}`}
+        className={cx(styles.select, selectProps?.className)}
       />
     </BaseInput>
   );

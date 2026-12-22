@@ -46,13 +46,18 @@
     .item {
       border-right: var(--border-default);
 
+      // Inactive tabs are dimmed with an accessible muted colour (opacity failed contrast).
       .root {
-        opacity: 0.25;
+        color: var(--color-text-muted);
       }
     }
     .active {
       background-color: var(--color-surface);
       opacity: 1;
+
+      .root {
+        color: var(--color-text-primary);
+      }
     }
   }
 }

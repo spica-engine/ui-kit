@@ -1,0 +1,14 @@
+// The Select blends into the InputRow (the row draws the border).
+.select {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  height: 100% !important;
+  width: 100%;
+}
+
+// The selected value lines up with other inputs' values (no inner left padding).
+.select :global([class*="displayer"]) {
+  padding-inline-start: 0 !important;
+}

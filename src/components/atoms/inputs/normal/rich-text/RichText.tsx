@@ -1,4 +1,6 @@
-import { FC, JSX, memo, useCallback } from "react";
+import { FC, JSX, memo, MutableRefObject, useCallback, useEffect, useId, useRef } from "react";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { cx } from "@utils/cx";
 import styles from "./RichText.module.scss";
 import { ExtendedTextNode } from "./plugins/ExtendedTextNode";
 import { $createParagraphNode, $getRoot, EditorState, LexicalEditor, TextNode } from "lexical";
@@ -24,6 +26,31 @@ export type TypeRichTextInput = {
   description?: string;
   contentProps?: TypeFlexElement;
   placeHolder?: string | JSX.Element;
+  /** Show the small type badge next to the label (hidden by default). */
+  showTypeBadge?: boolean;
+};
+
+/**
+ * Applies a new `value` prop to the editor after mount, unless it is the HTML the editor
+ * itself just emitted (so typing is never interrupted).
+ */
+const ValueSyncPlugin: FC<{
+  value: string;
+  lastEmittedRef: MutableRefObject<string | undefined>;
+  apply: (editor: LexicalEditor, html: string) => void;
+}> = ({ value, lastEmittedRef, apply }) => {
+  const [editor] = useLexicalComposerContext();
+  const prevValueRef = useRef(value);
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  useEffect(() => {
+    // Only react to an actual change of the prop (the initial value is applied by initialConfig).
+    if (value === prevValueRef.current) return;
+    prevValueRef.current = value;
+    if (value === lastEmittedRef.current) return;
+    editor.update(() => applyRef.current(editor, value));
+  }, [value, editor, lastEmittedRef]);
+  return null;
 };
 
 const RichTextInput: FC<TypeRichTextInput> = ({
@@ -34,7 +61,12 @@ const RichTextInput: FC<TypeRichTextInput> = ({
   onChange,
   contentProps,
   placeHolder,
+  showTypeBadge = false,
 }) => {
+  const uid = useId();
+  const labelId = `${uid}-label`;
+  const descriptionId = `${uid}-description`;
+  const lastEmittedRef = useRef<string | undefined>(undefined);
   const updateHTML = (editor: LexicalEditor, value: string) => {
     const root = $getRoot();
     const parser = new DOMParser();
@@ -81,6 +113,7 @@ const RichTextInput: FC<TypeRichTextInput> = ({
     (state: EditorState, editor: LexicalEditor) => {
       state.read(() => {
         const htmlString = $generateHtmlFromNodes(editor, null);
+        lastEmittedRef.current = htmlString;
         onChange?.(htmlString);
       });
     },
@@ -92,23 +125,30 @@ const RichTextInput: FC<TypeRichTextInput> = ({
       direction="vertical"
       alignment="leftTop"
       dimensionX="fill"
-      className={`${styles.field} ${className}`}
+      className={cx(styles.field, className)}
     >
       {headerProps?.label && (
         <div className={styles.fieldHead}>
           <div className={styles.fieldName}>
             {headerProps.icon && <Icon className={styles.icon} name={headerProps.icon} />}
-            <span>{headerProps.label}</span>
+            <span id={labelId}>{headerProps.label}</span>
           </div>
-          <span className={styles.fieldType}>richtext</span>
+          {showTypeBadge && <span className={styles.fieldType}>richtext</span>}
         </div>
       )}
 
       <LexicalComposer initialConfig={initialConfig}>
-        <LexicalContent {...contentProps} onChange={handleChange} placeHolder={placeHolder} />
+        <LexicalContent
+          editorAriaLabelledBy={headerProps?.label ? labelId : undefined}
+          editorAriaDescribedBy={description ? descriptionId : undefined}
+          {...contentProps}
+          onChange={handleChange}
+          placeHolder={placeHolder}
+        />
+        <ValueSyncPlugin value={value} lastEmittedRef={lastEmittedRef} apply={updateHTML} />
       </LexicalComposer>
       {description && (
-        <Text size="xsmall" className={styles.description}>
+        <Text size="xsmall" className={styles.description} id={descriptionId}>
           {description}
         </Text>
       )}

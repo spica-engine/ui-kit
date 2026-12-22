@@ -1,52 +1,61 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { TypeFluidContainer } from "@atoms/fluid-container/FluidContainer";
-import { TypeSelect, TypeValue } from "@molecules/select/Select";
+import Select, { TypeSelect, TypeValue } from "@molecules/select/Select";
 import styles from "./MultiSelection.module.scss";
 import { TypeLabeledValue } from "@atoms/select-option/SelectOption";
+import { cx } from "@utils/cx";
 
 export type TypeMultiSelectionInput = {
   options?: (string | number | TypeLabeledValue)[];
   onChange?: (value: TypeValue) => void;
   value?: TypeValue;
+  /** Extra props for the inner multi Select (searchable, maxCount, clearable…). */
   selectProps?: TypeSelect;
 } & TypeFluidContainer;
 
+/**
+ * Compact multi-select (e.g. for table cells): shows the selected values as tags and opens
+ * a dropdown to change them. `onChange` receives the new array of values.
+ */
 const MultipleSelectionMinimizedInput = ({
   options,
   value,
-  selectProps: _selectProps,
-  onChange: _onChange,
+  selectProps,
+  onChange,
   className,
-  // strip FluidContainer-specific props that don't apply to a plain div
-  prefix: _prefix,
-  root: _root,
-  suffix: _suffix,
-  mode: _mode,
+  dimensionX,
+  dimensionY,
+  style,
   ...props
 }: TypeMultiSelectionInput) => {
-  const tags = Array.isArray(value) ? (value as (string | number)[]) : [];
-
-  const getLabelByValue = (val: string | number): string => {
-    if (!options || options.length === 0) return String(val);
-    const found = (options as TypeLabeledValue[]).find(
-      (o) => typeof o === "object" && o.value === val
-    );
-    return found ? found.label : String(val);
-  };
+  const [selected, setSelected] = useState<(string | number)[]>(
+    Array.isArray(value) ? value : []
+  );
+  useEffect(() => {
+    setSelected(Array.isArray(value) ? value : []);
+  }, [value]);
 
   return (
-    <div
-      className={`${styles.multiSelectionContainer} ${className ?? ""}`}
-      {...(props as React.HTMLAttributes<HTMLDivElement>)}
-    >
-      <div className={styles.selectedValues}>
-        {tags.map((v) => (
-          <span key={String(v)} className={styles.selectedTag}>
-            {getLabelByValue(v)}
-          </span>
-        ))}
-      </div>
-    </div>
+    <Select
+      multiple
+      options={options ?? []}
+      value={selected}
+      placeholder=""
+      aria-label={(props["aria-label"] as string | undefined) ?? "Selected values"}
+      dimensionX={dimensionX ?? "fill"}
+      style={{
+        ...(typeof dimensionY === "number" ? { minHeight: dimensionY } : {}),
+        ...style,
+      }}
+      {...selectProps}
+      onChange={(next) => {
+        const arr = Array.isArray(next) ? next : [];
+        setSelected(arr);
+        onChange?.(arr);
+        selectProps?.onChange?.(next);
+      }}
+      className={cx(styles.multiSelectionContainer, className, (selectProps as { className?: string } | undefined)?.className)}
+    />
   );
 };
 

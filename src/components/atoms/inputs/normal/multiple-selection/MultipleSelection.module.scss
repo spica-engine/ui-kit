@@ -10,6 +10,16 @@
   height: 100% !important;
 }
 
-.baseInput {
-  padding: 0 var(--spacing-12) !important;
+
+// The Select's own box disappears inside the row (the row draws the border).
+.select :global([class*="multiTrigger"]),
+.select:global([class*="multiTrigger"]) {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+// The selected value lines up with other inputs' values (no inner left padding).
+.select :global([class*="displayer"]) {
+  padding-inline-start: 0 !important;
 }

@@ -10,3 +10,33 @@
     padding: 0;
   }
 }
+
+.value {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.swatch {
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-mid);
+  background: none;
+
+  &::-webkit-color-swatch,
+  &::-webkit-color-swatch-wrapper {
+    border: none;
+    border-radius: var(--radius-full);
+    padding: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

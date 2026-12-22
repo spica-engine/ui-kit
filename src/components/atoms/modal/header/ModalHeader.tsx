@@ -1,15 +1,23 @@
 import FluidContainer, { TypeFluidContainer } from "@atoms/fluid-container/FluidContainer";
-import React, { FC, memo } from "react";
+import React, { FC, memo, useContext, useEffect } from "react";
 import styles from "./ModalHeader.module.scss";
+import { cx } from "@utils/cx";
+import { ModalContext } from "../ModalContext";
 
 export type TypeModalHeader = {
   className?: string;
 } & TypeFluidContainer;
 
 const ModalHeader: FC<TypeModalHeader> = ({ className, prefix, root, ...props }) => {
+  const { titleId, registerTitle } = useContext(ModalContext);
+  useEffect(() => {
+    registerTitle?.();
+  }, [registerTitle]);
   return (
     <FluidContainer
-      className={`${styles.modalHeader} ${className}`}
+      // The header labels the surrounding dialog (aria-labelledby).
+      id={titleId}
+      className={cx(styles.modalHeader, className)}
       {...{ alignment: "leftCenter", dimensionX: "fill", dimensionY: 36, ...props }}
       prefix={{
         children: prefix?.children,

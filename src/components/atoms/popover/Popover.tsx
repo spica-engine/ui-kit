@@ -1,5 +1,6 @@
 import {
   FC,
+  KeyboardEvent,
   memo,
   ReactNode,
   useCallback,
@@ -10,8 +11,13 @@ import {
 } from "react";
 import FlexElement, { TypeFlexElement } from "../flex-element/FlexElement";
 import styles from "./Popover.module.scss";
-import useAdaptivePosition, { Placement } from "@custom-hooks/useAdaptivePosition";
-import useKeyDown from "@custom-hooks/useKeyDown";
+import useAdaptivePosition, {
+  Placement,
+  useAutoUpdatePosition,
+} from "@custom-hooks/useAdaptivePosition";
+import useEscapeKey from "@custom-hooks/useEscapeKey";
+import { getFocusable } from "@custom-hooks/useFocusTrap";
+import { cx } from "@utils/cx";
 import Portal from "../portal/Portal";
 import Backdrop from "@atoms/backdrop/Backdrop";
 
@@ -89,10 +95,16 @@ const Popover: FC<TypePopover> = ({
     rightEnd: "leftEnd",
   } as const;
 
-  useKeyDown("Escape", () => {
-    if (isOpen) {
-      handleVisibilityChange(false);
-    }
+  // Escape closes only the top-most overlay.
+  useEscapeKey(!!isOpen, () => handleVisibilityChange(false));
+
+  // When the trigger content has no focusable element of its own (e.g. plain text/icon),
+  // expose the wrapper as a keyboard-operable button.
+  const [triggerNeedsRole, setTriggerNeedsRole] = useState(false);
+  useLayoutEffect(() => {
+    const el = childrenRef.current;
+    const needs = trigger === "click" && !!el && getFocusable(el).length === 0;
+    setTriggerNeedsRole((prev) => (prev === needs ? prev : needs));
   });
 
   const { targetPosition, calculatePosition } = useAdaptivePosition({
@@ -106,6 +118,9 @@ const Popover: FC<TypePopover> = ({
       calculatePosition();
     }
   }, [isOpen, calculatePosition]);
+
+  // Stay attached to the trigger on scroll / resize / layout shifts.
+  useAutoUpdatePosition(!!isOpen, childrenRef, calculatePosition, popoverRef);
 
   const handleClickOutside = useCallback(
     (event?: MouseEvent) => {
@@ -149,9 +164,28 @@ const Popover: FC<TypePopover> = ({
       {...containerProps}
       ref={containerRef}
       {...handleInteraction}
-      className={`${styles.container} ${containerProps?.className || ""}`}
+      className={cx(styles.container, containerProps?.className)}
     >
-      <FlexElement ref={childrenRef} dimensionX="fill" alignment="leftCenter" {...childrenProps}>
+      <FlexElement
+        ref={childrenRef}
+        dimensionX="fill"
+        alignment="leftCenter"
+        {...(triggerNeedsRole
+          ? {
+              role: "button",
+              tabIndex: 0,
+              "aria-haspopup": "dialog" as const,
+              "aria-expanded": !!isOpen,
+              onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleVisibilityChange(!isOpen);
+                }
+              },
+            }
+          : {})}
+        {...childrenProps}
+      >
         {children}
       </FlexElement>
       {isOpen && (
@@ -166,7 +200,7 @@ const Popover: FC<TypePopover> = ({
             ref={popoverRef}
             data-popover-content
             style={{ ...targetPosition, ...(contentProps?.style ?? {}) }}
-            className={`${contentProps?.className} ${styles.content}`}
+            className={cx(contentProps?.className, styles.content)}
             onMouseEnter={(e) => {
               if (trigger === "hover") cancelCloseTimer();
               contentProps?.onMouseEnter?.(e);
@@ -177,7 +211,7 @@ const Popover: FC<TypePopover> = ({
             }}
           >
             {arrow && (
-              <div className={`${styles.arrow} ${styles[arrowPlacement || arrowplc[placement]]}`} />
+              <div className={cx(styles.arrow, styles[arrowPlacement || arrowplc[placement]])} />
             )}
             {content}
           </FlexElement>

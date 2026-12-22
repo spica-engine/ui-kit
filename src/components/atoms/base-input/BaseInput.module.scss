@@ -1,17 +1,45 @@
 @use "styles/mixins";
 
+// Matches InputRow: empty → no border and a muted label; focused / filled → accent border,
+// dark label and the divider.
 .baseInputContainer {
   @include mixins.inputContainer;
   position: relative;
+  min-height: var(--size-row-h);
+  box-sizing: border-box;
+  padding: 0 var(--spacing-10) !important;
+  gap: var(--spacing-9) !important;
+  background: transparent;
+  border: 1px solid transparent;
+  transition:
+    border-color var(--transition-border),
+    background var(--transition-border);
+
+  &:not(.active):hover {
+    border-color: var(--color-border);
+  }
+
+  &.active {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+  }
 
   .focused {
     * {
-      color: var(--color-accent) !important;
+      color: var(--color-text-primary) !important;
     }
   }
 
-  &.containerFocused {
-    outline: 1px solid var(--color-accent);
+  // The field next to the label takes the remaining width and may shrink (long values are
+  // cut or wrapped inside it instead of pushing it out of the box).
+  > :last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // The label column keeps its width.
+  > :first-child:not(:last-child) {
+    flex-shrink: 0;
   }
 }
 
@@ -22,6 +50,6 @@
 }
 
 .helperText {
-  padding-left: var(--spacing-12);
+  padding-inline-start: var(--spacing-12);
   font-size: var(--font-size-base) !important;
 }

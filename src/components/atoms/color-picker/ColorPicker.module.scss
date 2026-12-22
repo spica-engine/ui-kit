@@ -34,9 +34,13 @@
 }
 
 .triggerLabel {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 12px;
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text-primary);
 }
 
 .trigger[data-display="only-code"] {
@@ -227,11 +231,34 @@
 }
 
 .colorInput.error {
-  border-color: #ef4444;
+  border-color: var(--color-red, #b91c1c) !important;
   background-color: #fef2f2;
 }
 
+.hexLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  min-width: 32px;
+}
+
+/* Popover panel: visible border + shadow so it stands out from the page */
+.popoverContent {
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.16)) !important;
+  background: var(--color-surface);
+  overflow: visible !important;
+}
+
+/* Inner padding keeps the saturation handle (which straddles the panel edge) unclipped */
+.panel {
+  min-width: 240px;
+  padding: 6px;
+  overflow: visible;
+}
+
 .alphaInputContainer {
+  flex-shrink: 0;
   border: var(--border-default) !important;
   border-radius: var(--radius-md) !important;
   font-size: var(--font-size-base) !important;

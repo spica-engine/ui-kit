@@ -1,0 +1,83 @@
+@use "styles/mixins";
+
+.link {
+  --link-color: var(--color-accent-text);
+  --link-hover-color: var(--color-accent-text);
+
+  display: inline;
+  max-width: 100%;
+  color: var(--link-color);
+  font-family: inherit;
+  font-weight: var(--font-weight-medium);
+  text-decoration-line: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition:
+    color var(--transition-base),
+    text-decoration-color var(--transition-base);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--link-hover-color);
+    text-decoration-line: underline;
+  }
+
+  &:focus-visible {
+    @include mixins.focusRing;
+  }
+}
+
+.default {
+  --link-hover-color: color-mix(in srgb, var(--color-accent-text) 80%, var(--color-text-primary));
+}
+
+.subtle {
+  --link-color: var(--color-text-secondary);
+  --link-hover-color: var(--color-text-primary);
+  font-weight: inherit;
+}
+
+// Links in running text must not rely on colour alone: always underlined.
+.inline {
+  font-weight: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+
+  &:hover,
+  &:focus-visible {
+    text-decoration-color: currentColor;
+  }
+}
+
+// :visited only accepts colour properties (no custom properties), so set the colour directly.
+.visited:visited {
+  color: color-mix(in srgb, var(--color-accent-text) 70%, var(--color-text-secondary));
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+.externalIcon {
+  display: inline-block;
+  margin-inline-start: var(--spacing-2);
+  vertical-align: -0.1em;
+  color: inherit !important;
+
+  &:dir(rtl) {
+    transform: scaleX(-1);
+  }
+}
+
+.srOnly {
+  @include mixins.srOnly;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+}

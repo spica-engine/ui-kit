@@ -1,19 +1,46 @@
-import React, { ChangeEvent, FC, memo, useEffect, useRef, useState, useLayoutEffect } from "react";
+import React, {
+  ChangeEvent,
+  FC,
+  KeyboardEvent,
+  memo,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import styles from "./Autocomplete.module.scss";
 import { TypeFluidContainer } from "../fluid-container/FluidContainer";
 import ListItem from "../list-item/ListItem";
 import InputWithIcon from "../input-with-icon/InputWithIcon";
 import FlexElement from "../flex-element/FlexElement";
 import { useOnClickOutside } from "custom-hooks/useOnClickOutside";
-import useAdaptivePosition from "custom-hooks/useAdaptivePosition";
+import useAdaptivePosition, { useAutoUpdatePosition } from "custom-hooks/useAdaptivePosition";
 import { TypeInput } from "../input/Input";
+import { cx } from "@utils/cx";
 
 export type TypeAutocomplete = {
   options: string[];
   placement?: "bottom" | "top";
   popupClassName?: string;
+  /**
+   * Props for the inner input. `onChange` receives the real change event while typing and an
+   * event-like `{ target: { value } }` object when an option is picked.
+   */
   inputProps?: Omit<TypeInput, "value"> & { value?: string };
+  /** Called with the picked option. */
+  onSelect?: (value: string) => void;
 } & TypeFluidContainer;
+
+/** Minimal event-like object so `e.target.value` works for picked options too. */
+const toChangeEvent = (value: string) =>
+  ({
+    target: { value },
+    currentTarget: { value },
+    type: "change",
+    preventDefault: () => {},
+    stopPropagation: () => {},
+  }) as unknown as ChangeEvent<HTMLInputElement>;
 
 const Autocomplete: FC<TypeAutocomplete> = ({
   className,
@@ -21,10 +48,17 @@ const Autocomplete: FC<TypeAutocomplete> = ({
   popupClassName = "",
   options,
   inputProps,
+  onSelect,
   ...props
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const listboxId = `${useId()}-listbox`;
+
+  const [showMenu, setShowMenu] = useState(false);
+  const [search, setSearch] = useState(inputProps?.value || "");
+  const [filteredOptions, setFilteredOptions] = useState<string[]>(options);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   useOnClickOutside({
     targetElements: [menuRef, containerRef],
@@ -35,19 +69,24 @@ const Autocomplete: FC<TypeAutocomplete> = ({
     containerRef,
     targetRef: menuRef,
     initialPlacement: placement,
+    matchWidth: true,
   });
-
-  const [showMenu, setShowMenu] = useState(false);
-  const [search, setSearch] = useState(inputProps?.value || "");
-  const [filteredOptions, setFilteredOptions] = useState<string[]>(options);
 
   useEffect(() => {
     setSearch(inputProps?.value || "");
   }, [inputProps?.value]);
 
   useEffect(() => {
-    filterOptions(search);
+    setFilteredOptions(
+      search
+        ? options.filter((option) => option.toLowerCase().includes(search.toLowerCase()))
+        : options
+    );
   }, [search, options]);
+
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [filteredOptions]);
 
   useLayoutEffect(() => {
     if (showMenu && containerRef.current && menuRef.current) {
@@ -55,59 +94,94 @@ const Autocomplete: FC<TypeAutocomplete> = ({
     }
   }, [showMenu, filteredOptions, calculatePosition]);
 
-  const filterOptions = (query: string) => {
-    setFilteredOptions(
-      query
-        ? options.filter((option) => option.toLowerCase().includes(query.toLowerCase()))
-        : options
-    );
-  };
+  useAutoUpdatePosition(showMenu, containerRef, calculatePosition, menuRef);
 
+  // Our handler runs first, then the consumer's: a consumer onChange no longer replaces filtering.
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     setSearch(event.target.value);
+    if (!showMenu) setShowMenu(true);
+    inputProps?.onChange?.(event);
   };
 
   const handleItemSelect = (selectedValue: string) => {
-    inputProps?.onChange?.(selectedValue as unknown as ChangeEvent<HTMLInputElement>);
     setSearch(selectedValue);
     setShowMenu(false);
+    inputProps?.onChange?.(toChangeEvent(selectedValue));
+    onSelect?.(selectedValue);
   };
 
-  const toggleDropdown = () => {
+  // Clicking the input opens the menu (it no longer toggles it closed).
+  const openMenu = () => {
     if (inputProps?.disabled) return;
-    setShowMenu((prev) => !prev);
+    setShowMenu(true);
   };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    inputProps?.onKeyDown?.(e);
+    if (e.defaultPrevented) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!showMenu) setShowMenu(true);
+      setActiveIndex((i) => Math.min(i + 1, filteredOptions.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter" && showMenu && activeIndex >= 0 && filteredOptions[activeIndex]) {
+      e.preventDefault();
+      handleItemSelect(filteredOptions[activeIndex]);
+    } else if (e.key === "Escape" && showMenu) {
+      e.preventDefault();
+      setShowMenu(false);
+    }
+  };
+
+  const menuOpen = showMenu && filteredOptions.length > 0;
+  const optionId = (i: number) => `${listboxId}-${i}`;
 
   return (
     <>
       <InputWithIcon
         ref={containerRef}
+        className={className}
         inputProps={{
+          ...inputProps,
           value: search,
           onChange: handleInputChange,
-          ...inputProps,
-          className: `${inputProps?.className} ${styles.input}`,
+          onKeyDown: handleKeyDown,
+          role: "combobox",
+          "aria-autocomplete": "list",
+          "aria-expanded": menuOpen,
+          "aria-controls": menuOpen ? listboxId : undefined,
+          "aria-activedescendant": menuOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined,
+          className: cx(inputProps?.className, styles.input),
         }}
         dimensionX="fill"
-        onClick={toggleDropdown}
+        onClick={openMenu}
         {...props}
       />
-      {showMenu && (
+      {menuOpen && (
         <FlexElement
           ref={menuRef}
+          id={listboxId}
+          role="listbox"
+          aria-label={inputProps?.["aria-label"] ?? inputProps?.placeholder ?? "Suggestions"}
           style={{ ...targetPosition }}
-          className={`${popupClassName} ${styles.menuItems}`}
+          className={cx(popupClassName, styles.menuItems)}
           direction="vertical"
           alignment="leftTop"
           gap={0}
         >
-          {filteredOptions.map((option) => (
+          {filteredOptions.map((option, index) => (
             <ListItem
-              dimensionX={containerRef.current?.offsetWidth}
+              id={optionId(index)}
+              role="option"
+              tabIndex={-1}
+              aria-selected={option.toLowerCase() === search.toLowerCase()}
               key={option}
               label={option}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleItemSelect(option)}
-              active={option.toLowerCase() === search.toLowerCase()}
+              active={index === activeIndex || option.toLowerCase() === search.toLowerCase()}
             />
           ))}
         </FlexElement>

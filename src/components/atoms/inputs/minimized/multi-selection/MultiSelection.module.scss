@@ -1,36 +1,23 @@
 @use "styles/mixins";
 
+// Compact variant of the multi Select trigger (table cells, minimized forms).
 .multiSelectionContainer {
   @include mixins.inputContainer;
-  padding: 0;
+  color: var(--color-text-primary);
+  padding: 2px var(--spacing-6);
   width: 100%;
-  overflow: hidden;
-}
-
-.selectedValues {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
   min-height: 34px;
-  width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  box-sizing: border-box;
+  flex-wrap: nowrap !important;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
 
-  &::-webkit-scrollbar {
-    display: none;
+  > :global(*) {
+    flex-shrink: 0;
+  }
+
+  input {
+    min-width: 24px !important;
   }
 }
-
-.selectedTag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  background: var(--color-neutral-100, #f0f0f0);
-  color: var(--color-neutral-800, #333);
-  white-space: nowrap;
-}
-

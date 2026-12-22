@@ -12,7 +12,8 @@
   position: relative;
   background-color: var(--color-surface);
   min-height: 250px;
-  min-width: 400px;
+  // Never wider than a phone screen (a fixed 400px overflowed narrow viewports).
+  min-width: min(400px, calc(100vw - 32px));
   max-width: 90%;
   max-height: 90%;
 
@@ -29,7 +30,7 @@
   .closeButton {
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     padding: var(--spacing-9);
     cursor: pointer;
   }

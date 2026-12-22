@@ -20,7 +20,7 @@
 
 .placeholder {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   color: var(--color-text-muted);
   pointer-events: none;
   user-select: none;

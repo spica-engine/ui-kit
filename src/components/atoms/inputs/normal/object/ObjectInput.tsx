@@ -1,11 +1,13 @@
-import React, { FC, memo, useCallback, useState, ReactElement } from "react";
+import React, { FC, memo, useCallback, useId, useState, ReactElement } from "react";
+import Text from "@atoms/text/Text";
+import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
+import { cx } from "@utils/cx";
 import styles from "./ObjectInput.module.scss";
 import {
   TypeInputRepresenterError,
   TypeProperties,
   TypeRepresenterValue,
 } from "@custom-hooks/useInputRepresenter";
-import { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import { TypeText } from "@atoms/text/Text";
 
 export type TypeObjectInput = {
@@ -19,7 +21,33 @@ export type TypeObjectInput = {
   onChange?: (value: any) => void;
   errors?: TypeInputRepresenterError;
   className?: string;
+  /** Show the small "object" type badge next to the title (hidden by default). */
+  showTypeBadge?: boolean;
 };
+
+type TypeToggleProps = {
+  checked: boolean;
+  labelledBy: string;
+  onToggle: () => void;
+};
+
+/** Accessible switch: named via aria-labelledby, focusable and operable with Space/Enter. */
+const Toggle: FC<TypeToggleProps> = ({ checked, labelledBy, onToggle }) => (
+  <div
+    className={cx(styles.toggle, checked && styles.toggleOn)}
+    onClick={onToggle}
+    onKeyDown={(e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        onToggle();
+      }
+    }}
+    role="switch"
+    tabIndex={0}
+    aria-checked={checked}
+    aria-labelledby={labelledBy}
+  />
+);
 
 // ── Type → colored SVG icon ────────────────────────────────────────────────
 const TYPE_ICONS: Record<string, ReactElement> = {
@@ -49,18 +77,12 @@ const TYPE_ICONS: Record<string, ReactElement> = {
     </svg>
   ),
   multiselect: (
-    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent)", flexShrink: 0 }}>
+    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent-text)", flexShrink: 0 }}>
       <polyline points="9 11 12 14 22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
     </svg>
   ),
-  relation: (
-    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-red)", flexShrink: 0 }}>
-      <circle cx="18" cy="18" r="3" /><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" />
-      <line x1="6" y1="9" x2="6" y2="15" /><path d="M18 15V9a3 3 0 0 0-3-3H9" />
-    </svg>
-  ),
   array: (
-    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent)", flexShrink: 0 }}>
+    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent-text)", flexShrink: 0 }}>
       <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
       <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
     </svg>
@@ -93,12 +115,12 @@ const TYPE_ICONS: Record<string, ReactElement> = {
     </svg>
   ),
   chip: (
-    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent)", flexShrink: 0 }}>
+    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent-text)", flexShrink: 0 }}>
       <polyline points="9 11 12 14 22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
     </svg>
   ),
   select: (
-    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent)", flexShrink: 0 }}>
+    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-accent-text)", flexShrink: 0 }}>
       <polyline points="6 9 12 15 18 9" />
     </svg>
   ),
@@ -114,7 +136,6 @@ const BADGE_CLASSES: Record<string, string> = {
   number: styles.badgeNumber,
   date: styles.badgeDate,
   boolean: styles.badgeBoolean,
-  relation: styles.badgeRelation,
   multiselect: styles.badgeMultiselect,
   array: styles.badgeArray,
   chip: styles.badgeChip,
@@ -137,10 +158,18 @@ const ObjectInput: FC<TypeObjectInput> = ({
   value,
   properties,
   title,
+  description,
+  errorMessage,
+  helperTextContainerProps,
+  helperTextProps,
   onChange,
   errors,
   className,
+  showTypeBadge = false,
 }) => {
+  const uid = useId();
+  const keyId = (...parts: string[]) => `${uid}-${parts.join("-")}`;
+  const helperId = `${uid}-helper`;
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const handleChange = useCallback(
@@ -154,16 +183,21 @@ const ObjectInput: FC<TypeObjectInput> = ({
   const isObj = typeof value === "object" && !Array.isArray(value);
 
   return (
-    <div className={`${styles.field} ${className ?? ""}`}>
+    <div
+      className={cx(styles.field, className)}
+      role="group"
+      aria-labelledby={keyId("title")}
+      aria-describedby={errorMessage || description ? helperId : undefined}
+    >
       <div className={styles.fieldHead}>
-        <div className={styles.fieldName}>
-          <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <div className={styles.fieldName} id={keyId("title")}>
+          <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <polyline points="16 18 22 12 16 6" />
             <polyline points="8 6 2 12 8 18" />
           </svg>
           {title ?? "Object"}
         </div>
-        <span className={styles.fieldType}>object</span>
+        {showTypeBadge && <span className={styles.fieldType}>object</span>}
       </div>
 
       <div className={styles.object}>
@@ -171,7 +205,6 @@ const ObjectInput: FC<TypeObjectInput> = ({
           const fieldVal = isObj ? (value as Record<string, any>)?.[key] : undefined;
           const isNumber = el.type === "number";
           const isBoolean = el.type === "boolean";
-          const isRelation = el.type === "relation";
           const isDate = el.type === "date";
           const isNestedObject = el.type === "object";
 
@@ -183,13 +216,14 @@ const ObjectInput: FC<TypeObjectInput> = ({
                   <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-text-muted)", flexShrink: 0 }}>
                     <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
                   </svg>
-                  <span className={styles.nestedName}>{el.title}</span>
+                  <span className={styles.nestedName} id={keyId(key)} title={el.title}>{el.title}</span>
                   <span className={styles.ofBadge}>object</span>
                   <button
                     className={`${styles.nestedToggle} ${isCollapsed ? styles.nestedToggleCollapsed : ""}`}
                     onClick={() => setCollapsed(s => ({ ...s, [key]: !s[key] }))}
                     type="button"
                     aria-expanded={!isCollapsed}
+                    aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${el.title ?? key}`}
                   >
                     <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                       <polyline points="6 9 12 15 18 9" />
@@ -208,21 +242,21 @@ const ObjectInput: FC<TypeObjectInput> = ({
                         <div className={styles.objRow} key={nestedKey}>
                           <div className={styles.objKey}>
                             {getTypeIcon(nestedEl.type)}
-                            <span>{nestedEl.title}</span>
-                            <span className={`${styles.ofBadge} ${getBadgeClass(nestedEl.type)}`}>{nestedEl.type}</span>
+                            <span id={keyId(key, nestedKey)}>{nestedEl.title}</span>
+                            <span className={cx(styles.ofBadge, getBadgeClass(nestedEl.type))}>{nestedEl.type}</span>
                           </div>
                           <div className={styles.objVal}>
                             {nestedIsBoolean ? (
-                              <div
-                                className={`${styles.toggle} ${nestedVal ? styles.toggleOn : ""}`}
-                                onClick={() => handleChange(key, { ...(fieldVal as Record<string, any>), [nestedKey]: !nestedVal })}
-                                role="switch"
-                                aria-checked={Boolean(nestedVal)}
+                              <Toggle
+                                checked={Boolean(nestedVal)}
+                                labelledBy={keyId(key, nestedKey)}
+                                onToggle={() => handleChange(key, { ...(fieldVal as Record<string, any>), [nestedKey]: !nestedVal })}
                               />
                             ) : (
                               <input
                                 className={styles.valInput}
                                 type={nestedIsNumber ? "number" : "text"}
+                                aria-labelledby={keyId(key, nestedKey)}
                                 placeholder={nestedEl.placeholder ?? (nestedIsNumber ? "0" : `${nestedEl.type} value\u2026`)}
                                 value={nestedVal !== undefined && nestedVal !== null ? String(nestedVal) : ""}
                                 onChange={(e) => {
@@ -248,28 +282,21 @@ const ObjectInput: FC<TypeObjectInput> = ({
             <div className={styles.objRow} key={key}>
               <div className={styles.objKey}>
                 {getTypeIcon(el.type)}
-                <span>{el.title}</span>
-                <span className={`${styles.ofBadge} ${getBadgeClass(el.type)}`}>{el.type}</span>
+                <span id={keyId(key)}>{el.title}</span>
+                <span className={cx(styles.ofBadge, getBadgeClass(el.type))}>{el.type}</span>
               </div>
               <div className={styles.objVal}>
                 {isBoolean ? (
-                  <div
-                    className={`${styles.toggle} ${fieldVal ? styles.toggleOn : ""}`}
-                    onClick={() => handleChange(key, !fieldVal)}
-                    role="switch"
-                    aria-checked={Boolean(fieldVal)}
+                  <Toggle
+                    checked={Boolean(fieldVal)}
+                    labelledBy={keyId(key)}
+                    onToggle={() => handleChange(key, !fieldVal)}
                   />
-                ) : isRelation ? (
-                  <span className={styles.relationTrigger}>
-                    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                    {fieldVal ? String(fieldVal) : "Select\u2026"}
-                  </span>
                 ) : (
                   <input
                     className={styles.valInput}
                     type={isDate ? "datetime-local" : isNumber ? "number" : "text"}
+                    aria-labelledby={keyId(key)}
                     placeholder={el.placeholder ?? (isNumber ? "0" : `${el.type} value\u2026`)}
                     value={fieldVal !== undefined && fieldVal !== null ? String(fieldVal) : ""}
                     onChange={(e) => {
@@ -283,6 +310,19 @@ const ObjectInput: FC<TypeObjectInput> = ({
           );
         })}
       </div>
+      {(errorMessage || description) && (
+        <FlexElement alignment="leftCenter" dimensionX="fill" {...helperTextContainerProps}>
+          <Text
+            {...helperTextProps}
+            id={helperId}
+            size="xsmall"
+            variant={errorMessage ? "danger" : "secondary"}
+            role={errorMessage ? "alert" : undefined}
+          >
+            {errorMessage || description}
+          </Text>
+        </FlexElement>
+      )}
     </div>
   );
 };

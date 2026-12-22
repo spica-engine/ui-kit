@@ -1,0 +1,90 @@
+.group {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  vertical-align: middle;
+
+  > * {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  // A focused or hovered button sits above its neighbours so its border and focus ring show.
+  > *:hover,
+  > *:focus-visible,
+  > *:focus-within {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.horizontal {
+  flex-direction: row;
+}
+
+.vertical {
+  flex-direction: column;
+
+  > * {
+    flex: 0 0 auto;
+  }
+}
+
+.fullWidth {
+  display: flex;
+  width: 100%;
+
+  &.horizontal > * {
+    flex: 1 1 0;
+  }
+
+  > *,
+  > * > button {
+    width: 100%;
+  }
+}
+
+.spaced {
+  gap: var(--spacing-5);
+}
+
+// Attached: borders overlap by 1px and the corners between buttons are square. Corners use
+// logical properties, so the outer corners are right in right-to-left layouts too. The rules
+// also reach a button wrapped in one element (e.g. a menu trigger's anchor).
+.attached {
+  gap: 0;
+
+  &.horizontal {
+    > :not(:first-child),
+    > :not(:first-child) > button {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+    }
+    > :not(:last-child),
+    > :not(:last-child) > button {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+    > :not(:first-child) {
+      margin-inline-start: -1px;
+    }
+  }
+
+  &.vertical {
+    > :not(:first-child),
+    > :not(:first-child) > button {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+    > :not(:last-child),
+    > :not(:last-child) > button {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    > :not(:first-child) {
+      margin-block-start: -1px;
+    }
+  }
+}

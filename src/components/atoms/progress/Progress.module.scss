@@ -1,0 +1,99 @@
+.accent {
+  --bar: var(--color-accent);
+}
+.success {
+  --bar: var(--color-green-solid);
+}
+.warning {
+  --bar: var(--color-amber);
+}
+.danger {
+  --bar: var(--color-red-solid);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-7);
+  min-width: 0;
+  font-size: var(--font-size-base);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.value {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-inline-start: auto;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-3);
+
+  .md & {
+    height: 6px;
+  }
+
+  .sm & {
+    height: 3px;
+  }
+}
+
+.bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bar);
+  transition: width var(--transition-panel);
+}
+
+.indeterminate .bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indeterminate .bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+  .bar {
+    transition: none;
+  }
+}

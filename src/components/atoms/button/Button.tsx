@@ -1,4 +1,5 @@
-import { ButtonHTMLAttributes, FC, memo, useRef } from "react";
+import { ButtonHTMLAttributes, FC, memo, useLayoutEffect, useRef, useState } from "react";
+import { cx } from "@utils/cx";
 import styles from "./Button.module.scss";
 import FluidContainer, { TypeFluidContainer } from "../fluid-container/FluidContainer";
 import Spinner, { TypeSpinner } from "../spinner/Spinner";
@@ -26,9 +27,19 @@ const Button: FC<TypeButton> = ({
   loading,
   spinnerProps,
   keepWidth = true,
+  // Layout props are consumed here so they never reach the DOM <button>.
+  dimensionX,
+  dimensionY,
   ...props
 }) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  // Width measured while not loading, so the spinner doesn't shrink the button.
+  const [measuredWidth, setMeasuredWidth] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!keepWidth || loading || !buttonRef.current) return;
+    const width = buttonRef.current.getBoundingClientRect().width;
+    setMeasuredWidth((prev) => (prev === width ? prev : width));
+  });
 
   const colors = {
     primary: styles.cPrimary,
@@ -57,7 +68,11 @@ const Button: FC<TypeButton> = ({
   };
 
   const customStyle = {
-    minWidth: keepWidth ? buttonRef?.current?.offsetWidth : "unset",
+    minWidth: keepWidth && loading ? measuredWidth : undefined,
+    width:
+      typeof dimensionX === "number" ? dimensionX : dimensionX === "fill" ? "100%" : undefined,
+    height:
+      typeof dimensionY === "number" ? dimensionY : dimensionY === "fill" ? "100%" : undefined,
     ...props.style,
   };
 
@@ -79,13 +94,35 @@ const Button: FC<TypeButton> = ({
     <button
       ref={buttonRef}
       {...props}
+      aria-busy={loading || undefined}
       style={customStyle}
-      className={`${shapes[shape]} ${variants[variant]} ${colors[color]} ${props.className} ${fullWidth && styles.fullWidth} ${styles.button}`}
+      className={cx(
+        shapes[shape],
+        variants[variant],
+        colors[color],
+        props.className,
+        fullWidth && styles.fullWidth,
+        styles.button
+      )}
     >
       {loading ? (
         <Spinner size="small" color={getSpinnerColor()} {...spinnerProps} />
       ) : (
-        <FluidContainer root={{ children }} className={styles.buttonContent} {...containerProps} />
+        <FluidContainer
+          root={{
+            // Plain-text labels stay on one line and end in an ellipsis when the button is too narrow.
+            children:
+              typeof children === "string" || typeof children === "number" ? (
+                <span className={styles.label} title={String(children)}>
+                  {children}
+                </span>
+              ) : (
+                children
+              ),
+          }}
+          className={styles.buttonContent}
+          {...containerProps}
+        />
       )}
     </button>
   );

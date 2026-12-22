@@ -1,6 +1,7 @@
 import React, { FC, memo } from "react";
 import FlexElement, { TypeFlexElement } from "@atoms/flex-element/FlexElement";
 import styles from "./Section.module.scss";
+import { cx } from "@utils/cx";
 
 export type TypeSection = {
   ref?: React.Ref<HTMLDivElement>;
@@ -20,7 +21,7 @@ const SectionComponent: FC<TypeSection> = ({ children, ...props }) => {
       direction="vertical"
       gap={0}
       {...props}
-      className={`${props.className} ${styles.sectionContainer}`}
+      className={cx(props.className, styles.sectionContainer)}
     >
       {children}
     </FlexElement>
@@ -32,7 +33,7 @@ const SectionHeader = memo(({ children, ...props }: TypeFlexElement) => (
     dimensionX="fill"
     alignment="leftTop"
     {...props}
-    className={`${styles.header} ${props.className}`}
+    className={cx(styles.header, props.className)}
   >
     {children}
   </FlexElement>
@@ -43,7 +44,7 @@ const SectionContent = memo(({ children, ...props }: TypeFlexElement) => (
     dimensionX="fill"
     alignment="leftTop"
     {...props}
-    className={`${styles.content} ${props.className}`}
+    className={cx(styles.content, props.className)}
   >
     {children}
   </FlexElement>
@@ -54,7 +55,7 @@ const SectionFooter = memo(({ children, ...props }: TypeFlexElement) => (
     dimensionX="fill"
     alignment="leftTop"
     {...props}
-    className={`${styles.footer} ${props.className}`}
+    className={cx(styles.footer, props.className)}
   >
     {children}
   </FlexElement>

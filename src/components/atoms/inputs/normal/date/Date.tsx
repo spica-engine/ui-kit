@@ -3,18 +3,19 @@ import Icon from "@atoms/icon/Icon";
 import styles from "./Date.module.scss";
 import BaseInput from "@atoms/base-input/BaseInput";
 import Text from "@atoms/text/Text";
-import DatePicker, { AntDatePickerSharedProps } from "@atoms/date-picker/DatePicker";
-import { Tag } from "antd";
-import { CloseCircleFilled } from "@ant-design/icons";
+import DatePicker, { DatePickerOptions } from "@atoms/date-picker/DatePicker";
+import { DATE_FORMAT, DATE_TIME_FORMAT, toDate } from "@atoms/date-picker/dateFormat";
+import { cx } from "@utils/cx";
 
 type DateRangePickerProps = {
   label?: string;
   description?: string;
-  onChange?: (value: Date) => void;
+  /** Receives the picked Date, or `null` when the value is cleared. */
+  onChange?: (value: Date | null) => void;
   value?: Date | string | null;
   placeholder?: string;
   inputContainerClassName?: string;
-  datePickerProps?: AntDatePickerSharedProps;
+  datePickerProps?: DatePickerOptions;
 };
 
 const DateInput: React.FC<DateRangePickerProps> = ({
@@ -27,7 +28,15 @@ const DateInput: React.FC<DateRangePickerProps> = ({
   datePickerProps,
 }) => {
   const handleOnChange = (dateString: string | string[] | null) => {
-    onChange?.(new Date(dateString as string));
+    const raw = Array.isArray(dateString) ? dateString[0] : dateString;
+    // Clearing must emit null, never `new Date("")` (Invalid Date).
+    if (raw === null || raw === undefined || raw === "") {
+      onChange?.(null);
+      return;
+    }
+    const format =
+      datePickerProps?.format || (datePickerProps?.showTime ? DATE_TIME_FORMAT : DATE_FORMAT);
+    onChange?.(toDate(raw, format));
   };
 
   return (
@@ -42,21 +51,30 @@ const DateInput: React.FC<DateRangePickerProps> = ({
       inputContainerProps={{
         dimensionX: "fill",
         alignment: "leftCenter",
-        className: `${inputContainerClassName} ${styles.dateInput}`,
+        className: cx(inputContainerClassName, styles.dateInput),
       }}
     >
       <DatePicker
         placeholder={placeholder || (label ? `Enter ${label}` : "")}
+        aria-label={label || placeholder || "Date"}
         suffixIcon={null}
         onChange={handleOnChange}
         value={value}
         renderLabel={(v) => (
           <div className={styles.stringValueWrapper}>
-            <Tag color="default" className={styles.stringValue}>
-              {v}
-            </Tag>
+            <span className={styles.stringValue}>{v}</span>
             <div className={styles.iconGroup}>
-              <CloseCircleFilled className={styles.clearIcon} onClick={() => handleOnChange("")} />
+              <button
+                type="button"
+                aria-label="Clear date"
+                className={styles.clearButton}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOnChange("");
+                }}
+              >
+                <Icon name="close" size={12} className={styles.clearIcon} />
+              </button>
             </div>
           </div>
         )}

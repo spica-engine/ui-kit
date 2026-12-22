@@ -1,0 +1,199 @@
+$thumb: 16px;
+$rail: 4px;
+
+@mixin thumb {
+  box-sizing: border-box;
+  width: $thumb;
+  height: $thumb;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  pointer-events: auto;
+  transition: box-shadow var(--transition-base);
+}
+
+@mixin thumbFocus {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-accent);
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  font-family: var(--font-sans);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-7);
+  min-width: 0;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+// The value keeps its natural size up to 60% of the row, then ends in an ellipsis.
+.value {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-base);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: $thumb;
+  min-width: 0;
+}
+
+.rail,
+.fill {
+  position: absolute;
+  top: 50%;
+  height: $rail;
+  margin-top: -$rail * 0.5;
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+
+.rail {
+  left: 0;
+  right: 0;
+  background: var(--color-border-mid);
+}
+
+.fill {
+  background: var(--color-accent);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: $thumb;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  // Only the thumbs take pointer input, so two overlaid inputs can both be dragged.
+  pointer-events: none;
+
+  &::-webkit-slider-runnable-track {
+    height: $thumb;
+    background: transparent;
+    border: 0;
+  }
+
+  &::-moz-range-track {
+    height: $thumb;
+    background: transparent;
+    border: 0;
+  }
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    @include thumb;
+  }
+
+  &::-moz-range-thumb {
+    @include thumb;
+  }
+
+  &:active::-webkit-slider-thumb {
+    cursor: grabbing;
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    @include thumbFocus;
+  }
+
+  &:focus-visible::-moz-range-thumb {
+    @include thumbFocus;
+  }
+
+  &:disabled::-webkit-slider-thumb {
+    cursor: not-allowed;
+  }
+
+  &:disabled::-moz-range-thumb {
+    cursor: not-allowed;
+  }
+}
+
+// Only the track dims; text keeps full contrast.
+.disabled .track {
+  opacity: var(--opacity-disabled);
+}
+
+.marks {
+  position: relative;
+  // Room for one line of labels; the labels themselves are absolutely positioned.
+  height: 22px;
+  min-width: 0;
+}
+
+// Each mark is capped (inline max-width) and anchored by its own fraction, so it never
+// leaves the track; long text ends in an ellipsis.
+.mark {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-top: var(--spacing-5);
+  font-size: var(--font-size-sm);
+  line-height: 14px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.markText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.markActive {
+  color: var(--color-text-primary);
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: var(--spacing-3);
+  background: var(--color-border-mid);
+
+  .markActive & {
+    background: var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input::-webkit-slider-thumb {
+    transition: none;
+  }
+}

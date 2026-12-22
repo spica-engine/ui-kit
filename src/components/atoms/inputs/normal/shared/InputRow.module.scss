@@ -1,0 +1,200 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+
+// ── The row ──────────────────────────────────────────────────────────────────
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-9);
+  min-height: var(--size-row-h);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-10);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: text;
+  transition:
+    border-color var(--transition-border),
+    background var(--transition-border);
+
+  // Empty: a faint outline on hover shows the field is clickable.
+  &:not(.active):hover {
+    border-color: var(--color-border);
+  }
+
+  &.active {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+  }
+
+  &.invalid {
+    border-color: var(--color-red);
+  }
+
+  // Keyboard focus gets a ring around the whole row (the inner control draws none).
+  &:has(:focus-visible) {
+    box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), 0.18);
+  }
+
+  &.multiline {
+    align-items: flex-start;
+    padding-top: var(--spacing-7);
+    padding-bottom: var(--spacing-7);
+
+    .label {
+      min-height: 20px;
+    }
+
+    .divider {
+      margin-top: 2px;
+    }
+  }
+}
+
+// ── Label: small and muted while empty, dark once filled / focused ──────────
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  flex: 0 1 auto;
+  max-width: 45%;
+  min-width: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: inherit;
+  transition:
+    color var(--transition-base),
+    font-size var(--transition-base);
+
+  .active & {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-primary);
+  }
+}
+
+.labelText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: inherit !important;
+}
+
+// ── The divider grows in when the field becomes active ──────────────────────
+.divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 0;
+  background: var(--color-accent);
+  transition: height var(--transition-base);
+
+  .active & {
+    height: 18px;
+  }
+
+  .invalid & {
+    background: var(--color-red);
+  }
+}
+
+// ── The value ────────────────────────────────────────────────────────────────
+.control {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
+
+  // Native controls blend into the row.
+  :global(input:not([type="checkbox"], [type="radio"], [type="color"])),
+  textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0 !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font: inherit;
+    color: inherit;
+  }
+
+  // While empty and not focused only the label shows (no placeholder).
+  .row:not(.focused) & :global(input)::placeholder,
+  .row:not(.focused) & textarea::placeholder {
+    color: transparent !important;
+  }
+
+  :global(input)::placeholder,
+  textarea::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 60px;
+    line-height: 1.45;
+  }
+}
+
+.suffix {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  // A long badge never squeezes the value: it is capped and ends in an ellipsis.
+  max-width: 35%;
+  min-width: 0;
+
+  > * {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+// ── Helper text ──────────────────────────────────────────────────────────────
+.description,
+.error {
+  padding: 0 var(--spacing-10);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-red);
+}
+
+.disabled {
+  .row {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .label,
+  .divider {
+    transition: none;
+  }
+}

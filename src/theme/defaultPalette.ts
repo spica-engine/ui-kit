@@ -5,10 +5,10 @@ const lightPalette: TypePalette = {
     primary:          "#1a2448",
     primaryLight:     "#253060",
     primaryDark:      "#111833",
-    danger:           "#ef4444",
+    danger:           "#b91c1c",
     dangerLight:      "#fca5a5",
     dangerDark:       "#dc2626",
-    success:          "#10b981",
+    success:          "#047857",
     successLight:     "#6ee7b7",
     successDark:      "#059669",
     soft:             "#eeeeee",
@@ -22,13 +22,13 @@ const lightPalette: TypePalette = {
     fontPrimary:      "#111827",
     fontSecondary:    "#ffffff",
     inputBackground:  "#f7f7f7",
-    inputPlaceholder: "#9ca3af",
+    inputPlaceholder: "#5f6673",
     tonalOffset:      0.2
 };
 
 // Dark palette — aligned with Spica dark theme tokens
 const darkPalette: TypePalette = {
-    primary:          "#4f6ef7",
+    primary:          "#4a67f0",
     primaryLight:     "#6b84ff",
     primaryDark:      "#3a56d4",
     danger:           "#f87171",
@@ -48,7 +48,7 @@ const darkPalette: TypePalette = {
     fontPrimary:      "#e4e8f2",
     fontSecondary:    "#ffffff",
     inputBackground:  "#191f28",
-    inputPlaceholder: "#4e5e7a",
+    inputPlaceholder: "#8590ad",
     tonalOffset:      0.3
 };
 

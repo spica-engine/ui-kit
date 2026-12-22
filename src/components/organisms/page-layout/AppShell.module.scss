@@ -1,0 +1,151 @@
+@use "styles/mixins";
+
+.shell {
+  position: relative;
+  // Keeps the drawer's z-index local to the shell.
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-9);
+  flex: none;
+  min-height: var(--size-topbar-h);
+  min-width: 0;
+  padding: var(--spacing-3) var(--spacing-12);
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.topbarContent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--size-rail-btn);
+  height: var(--size-rail-btn);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-base);
+
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    @include mixins.focusRing;
+    outline-offset: 0;
+  }
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: var(--app-shell-sidebar-w, var(--size-sidebar-w));
+  max-width: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-mid) transparent;
+  outline: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+// Narrow layout: the sidebar floats over the content as a drawer.
+.narrow {
+  .sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    z-index: 2;
+    max-width: 85%;
+    box-shadow: var(--shadow-lg);
+    animation: drawer-in var(--transition-panel);
+  }
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--color-overlay);
+  animation: fade-in var(--transition-panel);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle {
+    transition: none;
+  }
+  .narrow .sidebar,
+  .backdrop {
+    animation: none;
+  }
+}

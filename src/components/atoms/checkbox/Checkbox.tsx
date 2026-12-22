@@ -6,11 +6,12 @@ import React, {
   useRef,
   useEffect,
   useId,
-  type ChangeEvent,
+  type InputHTMLAttributes,
 } from "react";
 import styles from "./Checkbox.module.scss";
 import FluidContainer, { TypeFluidContainer } from "../fluid-container/FluidContainer";
 import Text, { TypeText } from "../text/Text";
+import { cx } from "@utils/cx";
 
 export type TypeCheckbox = {
   checked?: boolean;
@@ -18,9 +19,12 @@ export type TypeCheckbox = {
   label?: ReactNode;
   indeterminate?: boolean;
   labelProps?: TypeText;
+  /** Receives the real change event of the native checkbox (`e.target.checked` is the new value). */
   onChange?: ChangeEventHandler<HTMLInputElement>;
   checkBoxClassName?: string;
   id?: string;
+  /** Extra props for the native <input type="checkbox"> (name, value, required…). */
+  inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "checked" | "onChange">;
 };
 
 const Checkbox: FC<TypeCheckbox & TypeFluidContainer> = ({
@@ -32,11 +36,21 @@ const Checkbox: FC<TypeCheckbox & TypeFluidContainer> = ({
   onChange,
   id,
   checkBoxClassName,
-  ...props
+  inputProps,
+  ...rest
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const labelRef = useRef<HTMLLabelElement | null>(null);
   const generatedId = useId();
+  const inputId = id ?? generatedId;
+
+  // aria-* props belong to the native input, not the wrapper div.
+  const ariaProps: Record<string, unknown> = {};
+  const props: Record<string, unknown> = {};
+  Object.entries(rest).forEach(([key, value]) => {
+    if (key.startsWith("aria-")) ariaProps[key] = value;
+    else props[key] = value;
+  });
+  const containerProps = props as TypeFluidContainer;
 
   useEffect(() => {
     if (inputRef.current) {
@@ -44,60 +58,53 @@ const Checkbox: FC<TypeCheckbox & TypeFluidContainer> = ({
     }
   }, [indeterminate]);
 
-  // Workaround: Chrome doesn't repaint label when switching indeterminate -> checked; force repaint via style change
-  useEffect(() => {
-    if (!checked || indeterminate) return;
-    const node = labelRef.current;
-    if (!node) return;
-
-    node.style.transform = "translateZ(0)";
-    const raf = requestAnimationFrame(() => {
-      node.style.transform = "";
-    });
-
-    return () => {
-      cancelAnimationFrame(raf);
-      if (node) node.style.transform = "";
-    };
-  }, [checked, indeterminate]);
-
-  const handleContainerClick = (e: React.MouseEvent) => {
-    if (disabled) return;
-    onChange?.(e as unknown as ChangeEvent<HTMLInputElement>);
+  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    containerProps.onClick?.(e);
+    if (disabled || e.defaultPrevented) return;
+    const target = e.target as HTMLElement;
+    // Clicks on the input or its <label> already toggle the checkbox natively.
+    if (target === inputRef.current || target.closest("label")) return;
+    inputRef.current?.click();
   };
+
+  const labelContent = label !== undefined && label !== null && label !== "" ? label : null;
 
   return (
     <FluidContainer
-      {...props}
+      {...containerProps}
       onClick={handleContainerClick}
-      dimensionY={36}
-      className={`${props.className} ${styles.container} ${disabled && styles.disabled}`}
+      dimensionY={containerProps.dimensionY ?? 36}
+      className={cx(containerProps.className, styles.container, disabled && styles.disabled)}
       prefix={{
         children: (
-          <div
-            className={`${styles.checkbox} ${indeterminate && styles.indeterminate} ${checkBoxClassName}`}
-          >
+          <span className={cx(styles.checkbox, indeterminate && styles.indeterminate, checkBoxClassName)}>
             <input
-              id={id ?? generatedId}
+              {...inputProps}
+              {...ariaProps}
+              id={inputId}
               ref={inputRef}
               type="checkbox"
+              className={cx(styles.input, inputProps?.className)}
               checked={checked}
               disabled={disabled}
-              aria-checked={indeterminate ? "mixed" : checked}
-              readOnly
+              aria-checked={indeterminate ? "mixed" : undefined}
+              onChange={(e) => {
+                if (disabled) return;
+                onChange?.(e);
+              }}
             />
-            <label
-              ref={labelRef}
-              htmlFor={id ?? generatedId}
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
+            <span className={styles.box} aria-hidden="true" />
+          </span>
         ),
-        ...props.prefix,
+        ...containerProps.prefix,
       }}
       root={{
-        children: <Text {...labelProps}>{label}</Text>,
-        ...props.root,
+        children: labelContent ? (
+          <label htmlFor={inputId} className={styles.label}>
+            <Text {...labelProps}>{labelContent}</Text>
+          </label>
+        ) : null,
+        ...containerProps.root,
       }}
     />
   );

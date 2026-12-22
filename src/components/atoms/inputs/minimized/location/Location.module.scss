@@ -12,7 +12,21 @@
     padding: var(--spacing-9) 0;
   }
   .input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    font: inherit;
+    font-size: var(--font-size-lg);
+    color: var(--color-text-primary);
+    border: none;
+    outline: none;
+    background-color: transparent;
     padding: var(--spacing-4) !important;
+
+    &::placeholder {
+      color: var(--color-text-muted);
+    }
   }
 }
 

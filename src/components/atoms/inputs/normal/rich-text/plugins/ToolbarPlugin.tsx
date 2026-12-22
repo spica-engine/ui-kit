@@ -89,6 +89,13 @@ const FONT_SIZE_OPTIONS: [string, string][] = [
   ["20px", "20px"],
 ];
 
+const ALIGNMENTS = [
+  {format: "left", label: "Left", icon: "formatAlignLeft"},
+  {format: "center", label: "Center", icon: "formatAlignCenter"},
+  {format: "right", label: "Right", icon: "formatAlignRight"},
+  {format: "justify", label: "Justify", icon: "formatAlignJustify"},
+] as const;
+
 function dropDownActiveClass(active: boolean) {
   if (active) {
     return "active dropdown-item-active";
@@ -274,6 +281,7 @@ const ToolbarPlugin: FC<TypeToolbarPlugin> = memo(({ editor, toolbarRef }) => {
   const [bgColor, setBgColor] = useState<string>("#fff");
   const [fontFamily, setFontFamily] = useState<string>("Arial");
   const [elementFormat, setElementFormat] = useState<ElementFormatType>("left");
+  const currentAlignment = ALIGNMENTS.find(a => a.format === elementFormat) ?? ALIGNMENTS[0];
   const [isLink, setIsLink] = useState(false);
   const [isBold, setIsBold] = useState(false);
   const [isCode, setIsCode] = useState(false);
@@ -459,6 +467,8 @@ const ToolbarPlugin: FC<TypeToolbarPlugin> = memo(({ editor, toolbarRef }) => {
   return (
     <div
       className={`toolbar`}
+      role="toolbar"
+      aria-label="Formatting"
       ref={toolbarRef}
       onClick={() => {
         // @ts-ignore
@@ -466,6 +476,7 @@ const ToolbarPlugin: FC<TypeToolbarPlugin> = memo(({ editor, toolbarRef }) => {
       }}
     >
       <button
+        type="button"
         disabled={!canUndo}
         onClick={() => {
           editor.dispatchCommand(UNDO_COMMAND, undefined);
@@ -476,6 +487,7 @@ const ToolbarPlugin: FC<TypeToolbarPlugin> = memo(({ editor, toolbarRef }) => {
         <Icon name="undo" />
       </button>
       <button
+        type="button"
         disabled={!canRedo}
         onClick={() => {
           editor.dispatchCommand(REDO_COMMAND, undefined);
@@ -493,87 +505,78 @@ const ToolbarPlugin: FC<TypeToolbarPlugin> = memo(({ editor, toolbarRef }) => {
       <FontSize selectionFontSize={fontSize.slice(0, -2)} editor={editor} />
       <Divider />
       <button
+        type="button"
         onClick={() => {
           handleClick(FORMAT_TEXT_COMMAND, "bold");
         }}
         className={"toolbar-item spaced " + (isBold ? "active" : "")}
         aria-label="Format Bold"
+        aria-pressed={isBold}
       >
         <Icon name="formatBold" />
       </button>
       <button
+        type="button"
         onClick={() => {
           handleClick(FORMAT_TEXT_COMMAND, "italic");
         }}
         className={"toolbar-item spaced " + (isItalic ? "active" : "")}
         aria-label="Format Italics"
+        aria-pressed={isItalic}
       >
         <Icon name="formatItalic" />
       </button>
       <button
+        type="button"
         onClick={() => {
           handleClick(FORMAT_TEXT_COMMAND, "underline");
         }}
         className={"toolbar-item spaced " + (isUnderline ? "active" : "")}
         aria-label="Format Underline"
+        aria-pressed={isUnderline}
       >
         <Icon name="formatUnderlined" />
       </button>
       <button
+        type="button"
         onClick={() => {
           handleClick(FORMAT_TEXT_COMMAND, "code");
         }}
         className={"toolbar-item spaced " + (isCode ? "active" : "")}
-        aria-label="Format Underline"
+        aria-label="Format Code"
+        aria-pressed={isCode}
       >
         <Icon name="codeTags" />
       </button>
       <button
+        type="button"
         onClick={() => {
           handleClick(FORMAT_TEXT_COMMAND, "strikethrough");
         }}
         className={"toolbar-item spaced " + (isStrikethrough ? "active" : "")}
         aria-label="Format Strikethrough"
+        aria-pressed={isStrikethrough}
       >
         <Icon name="strikethroughS" />
       </button>
       <Divider />
-      <button
-        onClick={() => {
-          handleClick(FORMAT_ELEMENT_COMMAND, "left");
-        }}
-        className={"toolbar-item spaced " + (elementFormat == "left" ? "active" : "")}
-        aria-label="Left Align"
+      {/* One menu instead of four buttons, so the toolbar fits one row at drawer width. */}
+      <DropDown
+        buttonClassName="toolbar-item"
+        buttonLabel={<Icon name={currentAlignment.icon} />}
+        buttonAriaLabel={`Text alignment: ${currentAlignment.label}`}
       >
-        <Icon name="formatAlignLeft" />
-      </button>
-      <button
-        onClick={() => {
-          handleClick(FORMAT_ELEMENT_COMMAND, "center");
-        }}
-        className={"toolbar-item spaced " + (elementFormat == "center" ? "active" : "")}
-        aria-label="Center Align"
-      >
-        <Icon name="formatAlignCenter" />
-      </button>
-      <button
-        onClick={() => {
-          handleClick(FORMAT_ELEMENT_COMMAND, "right");
-        }}
-        className={"toolbar-item spaced " + (elementFormat == "right" ? "active" : "")}
-        aria-label="Right Align"
-      >
-        <Icon name="formatAlignRight" />
-      </button>
-      <button
-        onClick={() => {
-          handleClick(FORMAT_ELEMENT_COMMAND, "justify");
-        }}
-        className={"toolbar-item spaced " + (elementFormat == "justify" ? "active" : "")}
-        aria-label="Justify Align"
-      >
-        <Icon name="formatAlignJustify" />
-      </button>
+        {ALIGNMENTS.map(alignment => (
+          <DropDownItem
+            key={alignment.format}
+            className={`item ${dropDownActiveClass(alignment.format === currentAlignment.format)}`}
+            onClick={() => handleClick(FORMAT_ELEMENT_COMMAND, alignment.format)}
+          >
+            <Icon name={alignment.icon} />
+            <span className="text">{alignment.label}</span>
+          </DropDownItem>
+        ))}
+      </DropDown>
 
       <Divider />
       <DropdownColorPicker

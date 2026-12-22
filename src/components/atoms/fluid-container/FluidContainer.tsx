@@ -26,14 +26,32 @@ const FluidContainer: FC<TypeFluidContainer> = ({
 
   const containerAlignment = alignment || (mode === "middle" ? "center" : "leftCenter");
 
-  const renderFlexElement = (element: TypeFlexElement | undefined, dimensionX: TypeDimension) =>
-    element?.children ? <FlexElement {...element} dimensionX={dimensionX} /> : null;
+  // A hugging or fixed-width prefix/suffix (icon, button) does not shrink below its content;
+  // the root and any "fill" slot shrink instead when space runs out.
+  const renderFlexElement = (
+    element: TypeFlexElement | undefined,
+    dimensionX: TypeDimension,
+    sideSlot = false
+  ) =>
+    element?.children ? (
+      <FlexElement
+        {...element}
+        dimensionX={dimensionX}
+        style={
+          sideSlot && dimensionX !== "fill"
+            ? // Never below its min-content (icons, buttons, fixed-width controls keep their size);
+              // long text in a side slot can still wrap.
+              { minWidth: "auto", ...element.style }
+            : element.style
+        }
+      />
+    ) : null;
 
   return (
     <FlexElement {...props} ref={props.ref} alignment={containerAlignment}>
-      {renderFlexElement(prefix, prefixDimensionX)}
+      {renderFlexElement(prefix, prefixDimensionX, true)}
       {renderFlexElement(root, rootDimensionX)}
-      {renderFlexElement(suffix, suffixDimensionX)}
+      {renderFlexElement(suffix, suffixDimensionX, true)}
     </FlexElement>
   );
 };
